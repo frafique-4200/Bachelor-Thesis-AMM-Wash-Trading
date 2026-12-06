@@ -1,0 +1,2279 @@
+% IMPORTANT FOR TeXworks (Windows):
+% Running pdfLaTeX alone is NOT a complete build of this thesis.
+% For an automatic build, double-click 01_BUILD_MY_THESIS.bat in this folder.
+% Or configure TeXworks to use latexmk (details in README_FIRST.txt).
+% A single pdfLaTeX pass leaves the HSMW logo clipped, TOC/lists empty,
+% cross-references unresolved, and BibLaTeX citations missing.
+% The thesis text and methods below have NOT been changed.
+
+\documentclass[language=english,thesis=bachelor,nosecondtitle,faculty=cb,onesided,noautobuild,colorlinks=true]{hsmw-thesis}
+
+
+% Source manuscript: Thesis_Sections_1_to_6_v11(1).docx (approved text).
+% Only LaTeX organization, university metadata and the AI disclosure differ
+
+
+% =========================================================
+% HYPERLINKS: CLICKABLE CITATION NUMBERS AND PDF NAVIGATION
+% =========================================================
+% The university class loads hyperref already. Citation numbers are
+% visibly blue; headings/TOC links stay black and clickable for print.
+% Keep this AFTER the document class and BEFORE the document body.
+\hypersetup{
+    colorlinks=true,
+    citecolor=hsmw,
+    linkcolor=hsmw,
+    urlcolor=hsmw
+}
+
+% =========================================================
+% BIBLIOGRAPHY: BIBLATEX + BIBER
+% =========================================================
+\usepackage[
+    backend=biber,
+    bibstyle=ieee,
+    citestyle=numeric-comp,
+    natbib=true,
+    sorting=none,
+    dashed=false
+]{biblatex}
+\addbibresource{references.bib}
+
+% Use the exact reference numbering of the finalized Word draft [1]--[18].
+% The HSMW class prints the bibliography automatically in the back matter.
+\defbibheading{thesisrefs}{%
+  \chapter*{References}%
+  \markboth{References}{References}%
+  \addcontentsline{toc}{chapter}{References}%
+}
+\hookbibliography{\printbibliography[heading=thesisrefs]}
+
+% =========================================================
+% ADDITIONAL PACKAGES
+% =========================================================
+\usepackage{seqsplit}   % Break long Ethereum addresses across lines
+\usepackage{needspace} % Keep Table 5.5 and the explanatory note together
+\usepackage{array}
+\usepackage{calc}
+% The HSMW class already loads amsmath, graphicx, longtable, caption, etc.
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\real}[1]{#1}
+\providecommand{\pandocbounded}[1]{#1}
+
+% Use CHAPTER / SECTION / SUBSECTION as in the internship report, retaining
+% the original manuscript labels (sec:4.2 etc.) and printed numbering.
+\setcounter{secnumdepth}{3}
+\counterwithin{figure}{chapter}
+\counterwithin{table}{chapter}
+
+% =========================================================
+% PREAMBLE METADATA SETUP (FROM FINAL SCRIPT)
+% =========================================================
+\type{Bachelor PROJECT}
+\title{Detecting and Quantifying Suspicious Wash Trading Activity in Automated Market Maker Decentralized Exchanges}
+\author{Fahim}{Rafique}
+\submissiondate{2026}[11][14]
+\defensedate{2026}
+\courseofstudy{Applied Mathematics}
+\seminargroup{MA18W1-B}
+\examiner[Prof. Dr. rer. nat. Dr.-Ing habil. ]{Florian Zaussinger}
+\addexaminer[Prof. Dr.-Ing. ]{Andreas Ittner}
+\email{\href{mailto:frafique@hs-mittweida.de}{frafique@hs-mittweida.de}}
+\location{Chemnitz}
+% Verify examiner roles/titles, faculty, submission date and defence year.
+
+% =========================================================
+% AI ASSISTANT USAGE DISCLOSURE
+% Inserted before the list of figures, as in the internship report.
+% Check the named AI systems and wording for accuracy before submission.
+% =========================================================
+\AddToHook{cmd/listoffigures/before}{%
+\markboth{AI Assistant Usage Disclosure}{AI Assistant Usage Disclosure}
+\section*{\underline{AI Assistant Usage Disclosure}}
+
+Hochschule Mittweida is open to the use of AI and GenAI and aims to create a space of opportunity that supports and promotes the use of AI systems. The use of generative AI is explicitly desired and will be supported and guided within the scope of available resources.
+
+For examples of correct and incorrect AI Assistant usage, please refer to the original, unabridged version of this form, located at this
+\href{https://digital-campus.hs-mittweida.de/2026/02/handreichung-lehren-lernen-und-forschen-mit-generativer-ki/}{link}.
+
+\underline{\textit{Use of AI Assistants for Research Purposes}}
+
+I have used AI Assistant(s) for the purposes of my research as part of this project.
+
+Yes $\boxed{\checkmark}$ \hspace{2cm} No $\boxed{\phantom{\checkmark}}$
+
+Explanation:
+
+In this report, AI assistants (ChatGPT-6, Gemini 3.5) are responsibly utilized to support writing and visualization, and code debugging. Specifically by refining written content to meet scientific standards and by effectively troubleshooting implemented algorithms.
+
+I confirm in signing below, that I have reported all usage of AI Assistants for my research, and that the report is truthful and complete.
+
+\vspace{1\baselineskip}
+\noindent Chemnitz, 13.11.2026 \hfill Fahim Rafique \\
+\rule{\linewidth}{0.5pt}
+\noindent Location, Date \hfill Author
+\vspace{10pt}
+}
+
+
+% =========================================================
+% ACKNOWLEDGEMENTS
+% After Abstract, before Table of Contents
+% =========================================================
+
+\AddToHook{cmd/tableofcontents/before}{%
+
+    \chapter*{Acknowledgements}
+    \phantomsection
+    \addcontentsline{toc}{chapter}{Acknowledgements}
+    \markboth{Acknowledgements}{Acknowledgements}
+
+    We would like to express our sincere gratitude to
+    Dipl. Volkswirt, Dipl. Kfm. Mario Oettler for his supervision, valuable advice,
+    and constructive feedback throughout this thesis project.
+    His guidance and support have been greatly appreciated
+    and have contributed to the development of this work.
+}
+
+
+% =========================================================
+% ABSTRACT (ENGLISH ARGUMENT REQUIRED BY THIS HSMW CLASS)
+% =========================================================
+\abstract[Wash trading is a form of market manipulation that generates artificial trading activity and can distort perceptions of market liquidity. Detecting such activity on decentralized exchanges is challenging because automated market makers (AMMs) execute trades through liquidity pools rather than directly matching buyers and sellers. This thesis investigates how a graph-based wash-trading detection approach previously applied to the order-book exchange EtherDelta can be adapted to Uniswap V2 and compares its results with a reduced replication of the AMM detection framework proposed by Gan et al.
+
+We adapt the graph-based approach using the WTEYE address-balance criterion by constructing directed token-flow graphs between liquidity pools and transaction initiators. Strongly connected components are examined for approximate aggregate balance, followed by a consecutive-swap requirement. We apply both detection methods to six selected Uniswap V2 liquidity pools and compare their decisions at the individual swap-event level.
+
+The results reveal substantial agreement alongside important differences. In ECO--USDT, the WTEYE adaptation selected 86.08\% of the swaps selected by the reduced replication. Although their total selections differed by only 69 swaps, the methods disagreed on 1,345 individual events. In WETH--wCELO, reference coverage was 62.37\%. Furthermore, WTEYE-selected swaps represented 49.24\% of observed ECO--USDT swaps but accounted for 63.34\% of the USDT exchanged. Some disagreements could be traced to the consecutive-swap requirement and the replication's exclusion rules for multi-pool activity and sandwich patterns.
+
+The study demonstrates the feasibility of adapting address-balance analysis to AMM swap data and highlights the importance of event-level comparisons. However, without independently verified wash-trading labels, the selected activity cannot be interpreted as confirmed wash trading or used to establish the relative detection accuracy of the methods.]{}
+
+
+% =========================================================
+% CORE DOCUMENT BODY BEGINS
+% =========================================================
+\begin{document}
+% The Word manuscript assigns fixed reference numbers 1--18, not first-citation
+% order. This keeps the numerical identities of references unchanged.
+
+\nocite{ref1,ref2,ref3,ref4,ref5,ref6,ref7,ref8,ref9,ref10,ref11,ref12,ref13,ref14,ref15,ref16,ref17,ref18}
+
+% =========================================================
+% CHAPTER 1: INTRODUCTION
+% =========================================================
+\chapter{Introduction}\label{sec:1}
+
+\section{Motivation}\label{sec:1.1}
+
+Wash trading can make a market appear more active than it is: trades generate reported volume (the amount of an asset exchanged) even when the same party effectively buys and sells the asset \cite{ref1}. Cong et al.~\cite{ref1} examined this problem by testing statistical patterns in trades reported by cryptocurrency exchanges. Le Pennec et al.~\cite{ref2} compared reported activity with measures of exchange web traffic and wallet holdings. Such evidence can cast doubt on an exchange's reported volume, but it does not tell us which particular swap in a liquidity pool was suspicious.
+
+Identifying suspicious trading activity at the individual swap level requires considering how an exchange executes trades. Victor and Weintraud \cite{ref3} investigated wash trading on EtherDelta and IDEX, two order-book-based decentralized exchanges where trades involve matched orders from market participants. During our EtherDelta internship, we used historical trade records to construct directed graphs of token movements and examine groups of accounts \cite{ref4}. However, Uniswap V2 operates through an automated market maker (AMM), where traders exchange tokens with a liquidity pool rather than directly with another trader \cite{ref5}. Consequently, the graph relationships observed in EtherDelta cannot be transferred directly to Uniswap V2 without reconsidering what those relationships represent. This difference motivates our investigation into adapting the earlier graph-based approach to AMM transactions and comparing its results with a reduced replication of the AMM-specific detection framework proposed by Gan et al.~\cite{ref6}.
+
+\section{Research question and scope}\label{sec:1.2}
+
+The methodological differences between order-book exchanges and AMMs, discussed in Section~\ref{sec:1.1}, motivate two related research questions. First, how can we adapt the graph-based method developed during our EtherDelta internship to Uniswap V2 swap data? Second, which detection rules explain the agreement or disagreement between our adapted method and a reduced replication of the AMM detection method proposed by Gan et al.?~\cite{ref6}
+
+To address these research questions, we compare two detection methods using the same Uniswap V2 swap data. First, we implement a reduced replication of the AMM wash-trading detection framework proposed by Gan et al.~\cite{ref6}. We reproduce its three detection stages using the selected pools and the checks specified in this study. Second, we adapt the graph-based approach developed during our EtherDelta internship \cite{ref4}, drawing on the WTEYE method of Cui and Gao \cite{ref7}. Since EtherDelta and Uniswap V2 use different trading mechanisms, we modify the graph representation to account for token movements between liquidity pools and transaction initiators, with the latter serving as proxies for traders. Sections~\ref{sec:3} and 4 describe the data and implementation procedures for both methods.
+
+The internship-based WTEYE adaptation (hereafter, the WTEYE adaptation) draws on our earlier EtherDelta internship work \cite{ref4} and the WTEYE approach of Cui and Gao \cite{ref7}, who studied on-chain ERC20 token transactions. The analysis of EtherDelta trades was conducted during the internship, while adapting and applying the method to Uniswap V2 swap data forms part of this thesis. First, we applied both methods to the RFI--WETH pool and its control pool, WETH--ANON. For the main comparison, we used ECO--USDT and WETH--wCELO with their respective control pools, MKR--USDT and TOWER--REVV. These names identify trading pairs, each consisting of two cryptocurrency tokens exchanged in a Uniswap V2 liquidity pool. In each pool, both methods assessed the same recorded swaps. The reduced replication first tests whether buys and sells approximately cancel out at the pool, while the WTEYE adaptation combines the net changes attributed to addresses into a balance test for a group in a token-flow graph. Section~\ref{sec:2.3} introduces this graph representation and explains how the group test differs from requiring every address to recover its own position.
+
+For both methods, we report the number of unique selected swaps and their percentage of all observed swaps in each pool. A unique selected swap is a distinct swap event belonging to at least one group retained by the respective method. If several retained groups contain the same swap event, it is counted only once for that method.
+
+For the WTEYE adaptation, we also calculate the percentage of each token's total trading volume associated with selected swaps. We perform this calculation separately for each token in a liquidity pool. Let \(v_{i}\) denote the nonnegative amount of the chosen token entering or leaving the liquidity pool in swap \(i\), and let \(n\) denote the total number of observed swaps. The total amount of the chosen token exchanged in the sampled pool is
+
+\[T_{all} = \sum_{i = 1}^{n}v_{i}.\]
+
+The amount exchanged in swaps selected by the WTEYE adaptation is
+
+\[T_{selected} = \sum_{\substack{i = 1 \\ \text{swap }i\text{ selected}}}^{n}v_{i}.\]
+
+Each distinct swap event is counted only once, even if it belongs to multiple qualifying groups. The selected volume share is then calculated as
+
+\[\text{Selected volume share} = \frac{T_{selected}}{T_{all}} \times 100.\]
+
+Token amounts entering and leaving the liquidity pool are counted positively, so opposite trading directions do not cancel. The percentage is defined when the total amount exchanged is greater than zero.
+
+Our implementation uses scaled token amounts. Let \(M\) denote the largest observed movement of the chosen token in the sampled pool, where
+\(M\) is positive. 
+
+\newpage
+
+Each amount is scaled as
+
+\[v_{i}^{scaled} = \frac{v_{i}}{M}.\]
+
+Because the same scaling factor is applied to all amounts of the chosen token, it cancels between the numerator and denominator:
+
+Selected volume share (\%) =
+
+\(\frac{\sum_{selected}\ (v_{i}\ /\ M)}{\sum_{all}\ (v_{i}\ /\ M)}\  \times \ 100\  = \ \frac{T_{selected}}{T_{all}}\  \times \ 100\)
+
+Thus, the scaled and original token amounts produce the same percentage in exact arithmetic, apart from possible floating-point rounding.
+
+In this study, a control pool refers to a liquidity pool selected for comparison with a pool of interest. We selected control pools from those not included in Gan et al.'s published list of abnormal pools, considering comparable observation periods and, where possible, similar numbers of recorded swaps. However, being absent from that list does not establish that a pool contains no wash trading. Therefore, the swaps in our control pools cannot be treated as independently verified examples of legitimate trading. Similarly, swaps selected by our reduced replication of Gan et al.'s method are not independently verified wash trades. Consequently, our comparison measures the agreement between the two detection methods rather than their accuracy.
+
+\section{Contributions and thesis structure}\label{sec:1.3}
+
+Our first contribution is a reduced replication of the three-stage method of Gan et al.~\cite{ref6}. Coarse filtering is the first, broad screen for groups worth examining more closely. We look for consecutive swaps in one pool in which the amount of a token that enters the pool nearly equals the amount that leaves it. An entity is a participant who may control one or more addresses. The entity checks examine the addresses that initiated the swaps. We ask whether one address made them all, whether each address approximately recovered its own position, meaning that its amounts bought and sold nearly cancel, or whether transfers of ether (ETH) link the addresses. Finally, maximal extractable value (MEV) refers to the extra value available from choosing which transactions to include in a block and in what order. Our MEV checks look for trading patterns, such as arbitrage or a sandwich attack, that could explain the apparent round trip. A group that matches one of these patterns is excluded.
+
+Our second contribution is an adaptation of our earlier EtherDelta work \cite{ref4} to trades made through a liquidity pool. We represented each ordinary swap in the selected samples as two token movements, one into and one out of the pool. The initiating address serves as a proxy for the trader; these movements are a reconstruction from swap records, not a trace of every intermediate transfer. This representation lets us apply the internship-based WTEYE balance calculation to each token separately. We also tested how the selection changes when a candidate group must consist of consecutive swaps in the same pool. A group that contains the first and third swaps in a sequence but skips the second fails this condition.
+
+Our third contribution is to compare the results of the two detection methods for each individual swap recorded in the selected liquidity pools. For every swap, we determine whether it was selected by both methods, only by the reduced replication of Gan et al.'s method, only by the WTEYE adaptation, or by neither method. This allows us to identify the individual swaps on which the two methods agree or disagree, rather than comparing only their total numbers of selected swaps. To avoid double-counting, each swap is counted only once per method, even if it belongs to several groups satisfying that method's detection criteria.
+
+We also investigated why the two detection methods sometimes selected different swaps. To do this, we examined the results produced at different steps of each method to identify where the differences occurred. For the reduced replication of Gan et al.'s method, we determined at which of its three detection stages a swap was no longer included in any group satisfying the method's requirements. For the WTEYE adaptation, we examined whether swaps were excluded because they belonged to groups that did not consist of consecutive swaps within the same liquidity pool. However, some swaps were already missing from the initial WTEYE results, before this additional requirement was applied. For these swaps, we could not determine whether they were excluded because of how the graph-based groups were formed or because those groups did not satisfy the balance condition.
+
+% =========================================================
+% CHAPTER 2: BACKGROUND AND RELATED WORK
+% =========================================================
+\chapter{Background and related work}\label{sec:2}
+
+\section{Blockchain records, exchanges and liquidity pools}\label{sec:2.1}
+
+\subsection{Reading a blockchain trading record}\label{sec:2.1.1}
+
+A blockchain is a shared record of transactions maintained across a network of computers. Transactions are recorded in ordered batches called blocks; a block number identifies a block's place in that sequence. In this thesis, on-chain means recorded on the blockchain. We analyse swap records from Ethereum, the blockchain on which the sampled Uniswap V2 pools operate \cite{ref5}, \cite{ref6}.
+
+An address is an identifier for an account or a program on Ethereum. It is not a person's name. A person may control several addresses, and an address may belong to a service used by many people. This distinction is central to wash-trading analysis: the records can show activity between addresses without identifying the people who ultimately control the assets \cite{ref3}, \cite{ref6}.
+
+Ether (ETH) is Ethereum's native asset. A token is a digital asset whose balances and transfer rules are managed by a program on the blockchain. ERC20 names a common interface for such tokens on Ethereum; it allows applications to work with their balances and transfers in a consistent way \cite{ref3}, \cite{ref6}. Wrapped ether (WETH) represents ether in ERC20 token format and can be used as an asset in Uniswap V2 liquidity pools \cite[Sec. 3.5]{ref5}. Names such as RFI--WETH and ECO--USDT identify the two tokens exchanged in a pool.
+
+A transaction is a submitted instruction that can cause several actions when executed. A token transfer moves an amount of one token between addresses. A swap exchanges one token for another. An event is a record produced by a contract during execution; a swap event records a particular swap. Consequently, one transaction can contain several swaps and token transfers \cite{ref5}, \cite{ref16}. We count swap events individually, rather than assuming that every transaction contains exactly one swap.
+
+\subsection{How exchanges arrange trades}\label{sec:2.1.2}
+
+A cryptocurrency exchange is a system for buying and selling digital assets. A centralized exchange (CEX) is operated by an intermediary that manages trading and typically holds the assets deposited by its customers. Trades are recorded in the exchange's own accounting system. The public blockchain therefore does not necessarily contain a separate record of each trade \cite{ref3}.
+
+A decentralized exchange (DEX) uses blockchain programs called smart contracts to settle trades. A smart contract executes rules encoded in a program, including the conditions under which assets can be transferred. Users authorize transactions that interact with these contracts, and the resulting transfers are recorded on the blockchain. Some parts of a DEX, such as maintaining an order book, may still operate outside the blockchain \cite{ref3}.
+
+An automated market maker (AMM) is a mechanism that uses a mathematical rule to determine the terms on which assets can be exchanged with a liquidity pool. The pool holds reserves: the quantities of assets currently available in it. Liquidity providers are the users who deposit those assets so that others can trade against them. In Uniswap V2, each liquidity pool holds two tokens, and the amount received in a swap depends on the reserves, the amount supplied by the trader and the trading fee. The pool supplies the other side of each swap \cite{ref5}, \cite{ref8}.
+
+Centralization describes how an exchange is operated, while an order book or an AMM describes how it arranges trades and determines their terms. Decentralized exchanges can use either mechanism. EtherDelta, which we studied during our internship, uses an order book. Uniswap V2, which we study here, uses an AMM. This difference changes how we represent trades in a graph and which evidence we need to examine for wash trading \cite{ref3}, \cite{ref6}.
+
+A graph represents objects as points, called vertices, and relationships as connections, called edges. In a directed graph, each edge has a direction, drawn as an arrow. A trading graph represents a different relationship depending on how the exchange executes a trade. Consider a trader who wants to buy token X with token Y. On an order-book exchange, another trader must be willing to sell X. On Uniswap V2, a pool can supply X from its reserves. The buyer receives the same type of asset in either case, but the two exchanges leave different records of who traded with whom \cite{ref3}, \cite{ref5}, \cite{ref6}.
+
+An order book records offers to buy or sell an asset at a stated price. As an illustrative example, suppose A offers to sell 10 units of X for 20 units of Y and B accepts the offer. A is the maker, who placed the order; B is the taker, who accepted it. For token X, the trade can be represented by a directed edge from A to B with weight 10, where the weight is the amount of X transferred. For token Y, the direction is reversed and the weight is 20. An edge here describes an exchange between the two recorded accounts. It does not establish who owns them. This distinction matters when using trade records from EtherDelta to investigate whether apparently separate accounts act together \cite{ref3}.
+
+A simplified example illustrates the constant-product pricing mechanism used by Uniswap V2, assuming that no trading fees are charged. Let \(x\) and \(y\) denote the quantities of tokens X and Y held in a liquidity pool. Under this assumption, their product remains constant during a swap:
+
+\[x \cdot y = k\]
+
+where \(k\) is a constant representing the product of the two token reserves. Suppose the pool initially contains 100 units of token X and 100 units of token Y. The initial product is therefore:
+
+\[k = 100 \times 100 = 10,000\]
+
+Now suppose trader A pays 25 units of token Y into the pool in exchange for token X. The quantity of token Y in the pool increases to:
+
+\[y_{\text{new}} = 100 + 25 = 125\]
+
+Since the product of the two reserves must remain constant in this fee-free example, the new quantity of token X in the pool is:
+
+\[x_{\text{new}} = \frac{k}{y_{\text{new}}} = \frac{10,000}{125} = 80\]
+
+The pool initially contained 100 units of token X and now contains 80. Therefore, trader A receives:
+
+\[X_{\text{received}} = 100 - 80 = 20\]
+
+Thus, trader A exchanges 25 units of token Y for 20 units of token X. The pool's reserves change from (100 X, 100 Y) to (80 X, 125 Y). This example ignores trading fees to illustrate the constant-product mechanism. Actual Uniswap V2 swap calculations account for a trading fee \cite{ref5}.
+
+Now suppose B independently sells 20 X to the same pool immediately afterward. In this fee-free example the pool moves from (80 X, 125 Y) back to (100 X, 100 Y), and B receives 25 Y. From the pool's perspective the two swaps cancel exactly. From the traders' perspective they do not: A ends with 20 more X and 25 fewer Y, while B has the opposite changes. Looking only at X gives two directed edges: pool \(\rightarrow\) A in the first swap and B \(\rightarrow\) pool in the second. If A had also made the second swap, the pool would show exactly the same reserve changes, but A's net change would have been zero for both tokens.
+
+This example illustrates why a sequence of swaps that returns a liquidity pool close to its initial position may be worth investigating but does not necessarily indicate wash trading. The same changes in the pool's token reserves could result from two independent traders making opposite swaps or from a single trader buying and subsequently selling the same tokens.
+
+In this thesis, the term \emph{reduced AMM replication} refers to our implementation of the three-stage wash-trading detection framework proposed by Gan et al.~\cite{ref6}. We call it reduced because we apply the framework to selected Uniswap V2 liquidity pools using the detection checks specified in this study, rather than reproducing the authors' complete large-scale analysis. The method first identifies groups of swaps in which the amounts of at least one token entering and leaving the pool nearly cancel. It then examines the addresses that initiated those swaps and checks whether other trading strategies, such as arbitrage, could explain the observed activity.
+
+In contrast, our internship-based WTEYE adaptation examines the token movements attributed to addresses within a graph constructed from the same swap records. The two methods therefore examine different characteristics of the same trading activity. Their detailed implementations are described in Section 4.
+
+\section{Wash trading and its observable indicators}\label{sec:2.2}
+
+Wash trading creates an appearance of activity without a corresponding change in beneficial ownership---that is, who ultimately owns or controls the traded assets \cite{ref3}, \cite{ref6}. On an order-book exchange, a simple example is a trader filling their own order; more complex patterns can involve several accounts \cite{ref3}. In an AMM, a pool supplies the other side of a swap \cite{ref5}. Gan et al. therefore examine groups of swaps and relationships between the initiating addresses \cite[Secs. 7.1--7.2]{ref6}.
+
+To understand the detection methods used later in this thesis, it is important to distinguish between the total amount of a token exchanged and the net change in that token\textquotesingle s reserves within a liquidity pool.
+
+For example, suppose a liquidity pool pays out 100 units of token X in one swap and receives 98 units of the same token in the next swap. Across these two swaps, the total amount of token X exchanged is:
+
+100 + 98 = 198 units
+
+However, the pool has paid out two more units than it received. Therefore, the absolute net change in its reserves of token X is:
+
+\textbar98 $-$ 100\textbar{} = 2 units
+
+Dividing this net change by the total amount exchanged gives:
+
+2 / 198 $\times$ 100 \(\approx\) 1.01\%
+
+This example demonstrates that a large amount of trading activity can occur while the pool\textquotesingle s token reserves change very little. This distinction is important for the coarse-filtering stage of our reduced replication of Gan et al.\textquotesingle s method (Section~\ref{sec:4.2.1}), which identifies groups of swaps with relatively small net changes compared with their total token movements.
+
+The distinction is also relevant when calculating the token-volume shares associated with swaps selected by the WTEYE adaptation (Section~\ref{sec:3.4}). For that calculation, we add the amounts exchanged in each swap, regardless of trading direction, rather than calculating their net difference.
+
+These measurements describe different aspects of observed trading activity. Neither establishes whether the transactions were actually wash trades.
+
+The example illustrates the first stage of our reduced replication of Gan et al.\textquotesingle s detection method, known as coarse filtering. Following Gan et al. \cite[Sec. 7.1, Algorithm 1]{ref6}, we examine groups containing between two and ten consecutive swaps within the same liquidity pool. The authors use this group-size range to identify short sequences of trading activity that may indicate wash trading. They justify the maximum of ten swaps by referring to earlier research suggesting that collusive trading groups rarely involve more than ten swaps.
+
+We also follow their requirement that the difference between the block numbers of the first and last swaps in a group must not exceed 200, using the parameter setting reported in Gan et al. \cite[Sec. 7.4]{ref6}. These two conditions are referred to as the group-size and block-span requirements, respectively.
+
+In the example above, the group contains two consecutive swaps and therefore satisfies the group-size requirement. If the difference between their block numbers is at most 200, the group also satisfies the block-span requirement. Since the net change of token X is approximately 1.01\% of its total movement, the group satisfies the 5\% pool-balance test used in our reduced replication \cite[Sec. 7.4]{ref6}.
+
+The pool-balance test measures how closely the total amount of a token entering a liquidity pool matches the total amount of the same token leaving the pool during a group of swaps. It compares the absolute difference between these two amounts with their sum:
+
+\textbar Total amount entering $-$ Total amount leaving\textbar{} / (Total amount entering + Total amount leaving)
+
+The ratio is calculated separately for each of the two tokens in the liquidity pool. Following Gan et al. \cite[Secs. 7.1 and 7.4]{ref6}, a group satisfies the pool-balance condition when the ratio is at most 5\% for at least one token.
+
+A small ratio indicates that the pool received approximately as much of that token as it paid out, even though the swaps may have generated substantial trading volume. However, satisfying this condition does not establish that wash trading occurred. It only identifies a group of swaps that may warrant further examination.
+
+The entity checks address a different question: what evidence connects the initiators of the swaps? A transaction record identifies the initiating address. If two initiating addresses differ, an ETH transfer between them can provide evidence of a relationship, but it does not identify their owner.
+
+Gan et al. exclude known public-service addresses, such as cryptocurrency exchanges, from their ETH-transfer relationship analysis \cite[Sec. 7.2]{ref6}. In our reduced replication, we similarly excluded an intermediary address when we could identify it as belonging to a public service. If an intermediary address was not identified as a public service, we kept it in the analysis. However, this does not mean that we knew who controlled that address. It could still belong to an unidentified exchange or another service used by several unrelated traders. Consequently, an ETH-transfer connection through such an intermediary does not prove that the swap initiators are controlled by the same person.
+
+Victor \cite{ref9} studied a different source of evidence for common control on Ethereum: reuse of an exchange deposit address. This illustrates why an inference about ownership depends on the particular transfer pattern being examined.
+
+A further alternative is ordinary arbitrage with asset conversion. A trader seeking to profit from price differences between pools can exchange one token for another and later convert it back. If only the conversion pool is examined, the two movements may nearly cancel. Gan et al. describe this pattern alongside sandwich attacks with asset conversion and rebase token arbitrage. In a sandwich attack, a trader places trades before and after another trader's swap to exploit the price change associated with it. A rebase changes token balances through a supply-adjustment rule; the cited arbitrage pattern concerns trading around such an adjustment. Their MEV checks motivate examining the wider transaction activity before interpreting a candidate group \cite[Sec. 7.3]{ref6}. Daian et al. \cite{ref10} documented bots competing for transaction priority on decentralized exchanges. The ordering of trades can therefore matter to an arbitrage strategy, even when the net movement in one pool is small.
+
+Throughout this thesis, a selected swap is a recorded exchange that belongs to at least one group retained by the method in question. Counting unique selected swaps measures how much activity meets that method's rules in the sample. A swap left unselected has unknown status. This distinction allows the two methods to be compared without assuming that either provides a verified label for every trade.
+
+\section{Graph-based detection methods}\label{sec:2.3}
+
+Cao et al. \cite{ref11} used directed graphs to investigate wash trading in financial markets. They first identified suspicious matches between orders and then examined the traders who submitted those orders for evidence of collusion. Their approach relies on a relationship that changes in an AMM: a swap against a pool provides no matched order from a second trader.
+
+Victor and Weintraud \cite[Sec. 5]{ref3} separate two questions in their analysis of order-book trades. First, which accounts could form a trading cycle? Second, did the amounts bought and sold approximately restore the position of each participant? They use strongly connected components to identify candidate sets of accounts and then examine amounts through volume matching. The distinction matters: a cycle says something about the direction of trades, but nothing by itself about how much was traded.
+
+Chen et al. \cite{ref12} used graph analysis to study the Ethereum ERC20 token ecosystem. The purpose of our graph is narrower. We use movements attributed to addresses within one pool and one window, meaning a short consecutive section of its ordered swaps to test for approximate balance.
+
+In our AMM adaptation, we construct a directed graph for one token at a time within a window of swaps. A vertex represents an address, including the pool address. As an illustration using unscaled token amounts, an edge from A to P labelled 100 represents a movement of 100 units of that token from address A to pool P. In our implementation, we scale these movement amounts before using them as edge weights in the balance calculation, as explained in Section 3.3. For an ordinary swap, the other token moves in the opposite direction. Keeping separate graphs for the two tokens prevents that single exchange from appearing to be a return trip merely because its two different assets moved in opposite directions.
+
+A strongly connected component (SCC) is a maximal set of vertices in which every vertex can reach every other vertex by following directed edges \cite[Sec. 5.1]{ref3}. Here, maximal means that no further vertex can be added while preserving this property. For example, if A sends token X to pool P and P sends X to B, the graph contains the path A \(\rightarrow\) P \(\rightarrow\) B. With only those two movements, there is no path back from B to A. If P instead sends X back to A, then A and P form a two-vertex SCC. Its existence does not depend on whether P returns 100 units or only one. Tarjan \cite{ref13} gave a depth-first search algorithm for finding these components from the directed edges. In our method the amounts enter the balance calculation after we determine component membership.
+
+For each vertex, we subtract the amount sent from the amount received, considering only movements of the chosen token within the component. These net changes always sum to zero across the component: what one vertex sends, another receives. Simply adding them would therefore tell us nothing. Instead, we sum their absolute values and divide by twice the total amount moved, counting each internal movement once. In the internship-based WTEYE adaptation the resulting ratio must be strictly below 0.10 \cite[Eq. (6)]{ref7}. This is the whole-component test used in the main comparison; the earlier EtherDelta repository \cite{ref4} also contains a distinct C++ volume matcher. The term WTEYE refers to the work of Cui and Gao \cite{ref7}; the AMM procedure described here is our adaptation.
+
+Consider two illustrative movements of token X: A sends 100 units to P, and P returns 90 to A. The net changes are $-$10 for A and +10 for P. The ratio is (10 + 10) / (2 $\times$ 190), approximately 5.26\%, so the component passes. If P returns 80 instead, the graph has exactly the same two vertices and the same edge directions, but the ratio is (20 + 20) / (2 $\times$180), approximately 11.11\%, so it fails. Neither percentage is an estimate of wash-trading volume. Each measures the component's combined absolute balance changes relative to its total movement. Section~\ref{sec:4.3.2} explains why a small combined ratio need not mean that every address recovered its own position.
+
+A component can pass the balance test even if another pool swap intervened between its movements. The consecutive-swap rule then rejects that group. A swap still counts if another group containing it passes; it counts only once in the totals defined in Section 1.2.
+
+\section{Gan et al.'s AMM detection method}\label{sec:2.4}
+
+The graph in Section~\ref{sec:2.3} follows one token between addresses. Gan et al. begin with a different observation. A pool may receive almost as much of a token as it pays out over a sequence of swaps, even when the individual traders finish with very different holdings. The authors use this property to find candidate groups, then examine who initiated the swaps and what else happened in the associated transactions \cite[Secs. 7.1--7.3]{ref6}.
+
+First, the authors examine windows of two to ten consecutive swaps in a single pool. For each token, they divide the absolute difference between the amount entering and the amount leaving the pool by the sum of those amounts. The group passes the balance condition if either token meets the threshold. In the setting chosen for their large-scale study, the threshold is 5\% and the first and last swaps must be no more than 200 blocks apart \cite[Secs. 7.1 and 7.4]{ref6}. Consecutive here refers to the order of swaps in the pool. Transactions elsewhere on the blockchain may occur between them.
+
+Second, Gan et al. discuss two patterns involving several senders. In the first, each sender approximately recovers its own position. In the second, individual positions may change, while ETH transfers link the senders. Their Algorithm 2 explicitly accepts a single sender or requires the sender graph to be connected through ETH relationships. The individual-restoration branch discussed in the surrounding text is not explicitly shown in that pseudocode. Our reduced replication implements that branch as an alternative to ETH connectivity, following our interpretation of the first pattern (Section~\ref{sec:4.2.2}). For the connectivity check, the authors remove known exchange and financial-service addresses from the ETH graph and link senders separated by at most two transfer edges. The resulting links must connect all senders in the group. Such links provide evidence of a relationship while leaving ownership unresolved \cite[Secs. 7.2 and 7.4, Algorithm 2]{ref6}.
+
+Third, the authors check whether a candidate resembles a strategy for earning maximal extractable value (MEV). Their sandwich example illustrates why this requires looking beyond the pool. A trader converts ETH to USDT in one pool, uses the USDT to buy a token in a second pool before another trader's purchase, then sells that token afterward and converts the proceeds back to ETH. Seen from the first pool alone, the opening and closing swaps look like a round trip. The order of trades in the second pool supplies an explanation for that round trip. Gan et al. also screen for ordinary arbitrage across pools or exchanges and for opposing swaps associated with a change in a token's supply \cite[Sec. 7.3, Table 5 and Fig. 5]{ref6}. Li et al. \cite{ref14} identified MEV strategies by reconstructing actions across transactions in Flashbots bundles, which group transactions submitted for execution together. Their analysis illustrates why the sequence of actions can reveal a trading strategy that a single swap cannot establish.
+
+In our main comparison, the reduced replication applies these stages to the selected Uniswap V2 samples. For example, the third stage checks for activity in multiple identified Uniswap pools across the transactions belonging to a candidate group. A swap enters the reference selection if at least one group containing it survives the checks. This matters when interpreting disagreement with the adaptation. Two independent traders could make opposite swaps that satisfy the pool test while leaving both traders with changed holdings. Whether the group survives the entity checks is a separate question. Section~\ref{sec:4} specifies how we applied each rule, so that differences in the two selections can be examined at the level of individual swaps.
+
+We use reference selection as a short name for the swaps selected by our reduced replication. The word reference identifies the comparison set; it does not mean that these swaps have independently confirmed wash-trading status. The adaptation's selections are compared with this set event by event.
+
+% =========================================================
+% CHAPTER 3: DATA AND STUDY DESIGN
+% =========================================================
+\chapter{Data and study design}\label{sec:3}
+
+\section{Pool selection}\label{sec:3.1}
+
+We selected three pools of interest using two sources from Gan et al.
+\cite{ref6}.
+
+For the initial study, we selected a liquidity pool from the list of
+abnormal pools published by Gan et al. \cite{ref6}. A liquidity pool on
+Uniswap V2 is represented by a smart contract with a unique address on
+the Ethereum blockchain. Gan et al. published a list of addresses
+corresponding to pools classified as abnormal in their research, which
+is publicly available in their GitHub repository \cite{ref18}. The term
+abnormal refers to the authors\textquotesingle{} classification and does
+not necessarily mean that every swap within these pools constitutes wash
+trading.
+
+To identify a suitable pool for our initial experiment, we compared the
+contract addresses in the authors\textquotesingle{} list with the pool
+addresses recorded in Dune\textquotesingle s dex.trades dataset,
+restricting the search to Uniswap V2 trading activity on Ethereum
+\cite{ref15}. Through this matching process, we identified the RFI--WETH
+liquidity pool, which allows swaps between the RFI token and wrapped
+ether (WETH). We selected this pool as an initial sample for testing our
+reduced implementation of Gan et al.\textquotesingle s detection
+framework. Its contract address is provided in Table~\ref{tab:3.1}
+
+For the main comparison, we used Appendix A, Table 10 of the paper,
+which lists ten pool contract addresses with the highest numbers of wash
+trades detected by the authors. Its seventh and tenth entries correspond
+to ECO--USDT and WETH--wCELO, respectively \cite[p. 17:27, App. A, Table
+10]{ref6}. We selected a separate control for each pool and retrieved the
+underlying swap events through Dune, a platform for querying blockchain
+records \cite{ref15}, \cite{ref16}. A query is a set of instructions specifying
+which records and fields to retrieve. Table~\ref{tab:3.1} shows the resulting six
+samples.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1066}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1803}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1066}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.6066}}@{}}
+\caption{Uniswap V2 pool contracts and observed swap counts}\label{tab:3.1}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Study
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pool
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Swaps
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pool contract address on Ethereum
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Initial & RFI--WETH & 36 & \seqsplit{0xe75ffcb48f08da718f8955fac8289eefe96b7013} \\
+Initial & WETH--ANON & 39 &
+\seqsplit{0x5b81f9b009270f2b57ae7d107199ff567d852064} \\
+Main & ECO--USDT & 9,449 & \seqsplit{0x4dfcb1482878ededccd6cc19f9d043cdd56ffd06} \\
+Main & MKR--USDT & 7,815 & \seqsplit{0xa14dfbaa23ee8e8b69878381f8fd1d0bc502c043} \\
+Main & WETH--wCELO & 11,417 &
+\seqsplit{0x8d1ca95559abed542ef4402a252974221b5e1036} \\
+Main & TOWER--REVV & 6,459 &
+\seqsplit{0xfe7444f63e0010a7208529608eb173760629483b} \\
+\end{longtable}
+
+\subsection{Extraction boundaries and control selection}\label{sec:3.1.1}
+
+For the initial study, we selected the RFI--WETH liquidity pool using
+the publicly available list of abnormal pools published by Gan et
+al.~\cite{ref18}. We subsequently retrieved the pool's swap events
+independently from Dune. The extraction query did not impose an explicit
+time or block-number restriction and returned 36 swap events, all
+recorded on 2 December 2020 between 18:47:28 and 19:50:25 UTC.
+
+We used this observed time interval to identify a suitable control pool
+outside the published abnormal-pool list. We considered pools with
+between 30 and 50 recorded swaps during the same interval and ranked
+them according to how closely their swap counts matched the 36 swaps
+observed in RFI--WETH. We selected WETH--ANON, which contained 39
+recorded swaps during this period.
+
+The 36 swaps therefore represent the events returned by our original
+data extraction and used in the initial experiment. We do not claim that
+they constitute the complete historical trading activity of the
+RFI--WETH liquidity pool.
+
+Before running either detector on the additional pools, we compared
+recorded swap counts for six Uniswap V2 candidates from Table 10 within
+the paper's block range, 10,000,835 through 15,400,000 \cite[Sec. 6]{ref6}.
+To keep the computation manageable, we selected the two with the fewest
+swaps in our extraction: ECO--USDT (9,449) and WETH--wCELO (11,417).
+
+We selected a control pool for each main pool of interest to compare how
+the two wash-trading detection methods behave across different liquidity
+pools. Specifically, we wanted to examine whether the methods selected
+different proportions of swaps in pools identified through Gan et al.'s
+research and in pools not included in their published abnormal-pool
+list. However, exclusion from this list does not establish that a
+control pool is free of wash trading.
+
+To identify suitable control pools, we used Dune's Uniswap V2 factory
+records, which provide the contract addresses of liquidity pools created
+through the Uniswap V2 factory contract. We excluded pools appearing in
+Gan et al.'s abnormal-pool list and counted the swaps in the remaining
+pools over the same observation period as the corresponding pool of
+interest. We then ranked the candidates according to the absolute
+difference in swap counts. The purpose of this ranking was to select
+control pools with approximately similar numbers of recorded swaps,
+allowing comparisons between samples of more comparable sizes.
+
+Using this procedure, we selected MKR--USDT as the control for
+ECO--USDT. For WETH--wCELO, the initially selected control was
+PDOG--WETH. However, some of its swap events could not be processed
+using our ordinary two-movement conversion procedure, described in
+Section 3.3. We therefore selected the second-ranked candidate,
+TOWER--REVV, which contained 6,459 swaps compared with 11,417 in
+WETH--wCELO.
+
+The four main samples together contained 35,140 recorded swap events. By
+applying both detection methods to these pools, we could compare their
+swap selections across different datasets. Nevertheless, similar swap
+counts do not necessarily imply similar trading characteristics, and the
+control pools cannot be treated as independently verified examples of
+legitimate trading.
+
+For the main comparison, we retrieved swap events separately for each of
+the four selected liquidity pools using SQL queries in Dune. For
+ECO--USDT and its control pool, MKR--USDT, we used the same observation
+interval, from 9 November 2020 at 12:13:04 to 23 August 2022 at 10:54:06
+UTC. For WETH--wCELO and its control pool, TOWER--REVV, we used the
+interval from 17 December 2020 at 21:19:44 to 25 July 2022 at 22:08:54
+UTC. Both the starting and ending timestamps were included in each
+interval.
+
+In addition to these time restrictions, we limited all four datasets to
+Ethereum block numbers between 10,000,835 and 15,400,000, including both
+boundaries. We extracted the swap events from Dune's
+uniswap\_v2\_ethereum.pair\_evt\_swap table by filtering for the
+respective liquidity pool contract addresses listed in Table 3.1. The
+extracted events were then ordered by block number and event log index
+to preserve their chronological sequence within each pool.
+
+We used control pools to examine how the two wash-trading detection
+methods performed when applied to different liquidity pools. In this
+study, a control pool is a pool selected for comparison with a pool of
+interest. For each pool, we applied both detection methods and measured
+how many swaps, and what percentage of all observed swaps, were
+identified as potentially suspicious. We then compared the results for
+pools identified through Gan et al.'s research with those for control
+pools that were not included in the authors' published list of abnormal
+pools.
+
+However, the fact that a pool was selected as a control does not mean
+that all its swaps were ordinary, legitimate trades. Some swaps could
+still have been wash trades, meaning transactions intended to create an
+artificial impression of trading activity. A false positive occurs when
+a detection method identifies an ordinary, legitimate trade as
+suspicious. Since we did not independently verify the nature of
+individual swaps, we cannot determine which selected transactions were
+actual wash trades and which were legitimate trading activity.
+
+\section{Swap data and event identification}\label{sec:3.2}
+
+In this study, we examine individual exchanges of cryptocurrency tokens
+recorded by Uniswap V2 liquidity pools. When a swap occurs, the pool
+contract emits a record of that exchange, called a swap event. The
+record describes, among other information, the amounts of the two tokens
+entering and leaving the pool. For example, an exchange of 100 units of
+token A for 50 units of token B generates one swap event. A subsequent
+exchange generates another. We treat each recorded swap event as a
+separate observation. Thus, a dataset containing 36 swaps contains 36
+swap events, not necessarily 36 distinct traders or 36 Ethereum
+transactions. One trader can perform several swaps, and a single
+Ethereum transaction can generate multiple swap events, potentially
+across different pools.
+
+We obtained the data from Dune, which provides decoded blockchain event
+records organized into tables \cite{ref16}. Decoding converts recorded event
+information into named columns that can be analysed. We extracted the
+swaps from
+\texttt{uniswap\_v2\_}\texttt{ethereum.pair}\texttt{\_evt\_swap}, where
+each row represents one swap event. Figure~\ref{fig:3.1} shows an example of the
+records retrieved for the MKR--USDT control pool. The column
+\texttt{contract\_address} contains the Ethereum address of the pool in
+which the swap occurred. Because all displayed events belong to
+MKR--USDT, this value is the same in each row. The remaining columns
+describe the individual events, including their transaction identifiers,
+recording times, block numbers, and token amounts. These records allow
+us to identify swaps, establish their order, and reconstruct the token
+movements required by the detection methods.
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{media/image1.png}
+\caption{Example of recorded Uniswap V2 swap events retrieved from Dune for the MKR--USDT liquidity pool. Each row represents an individual swap event, while the columns contain information about the pool, transaction, event ordering, and token amounts entering or leaving the pool. Source: Dune Analytics, author's SQL query results.}\label{fig:3.1}
+\end{figure}
+
+
+For event identification, \texttt{evt\_tx\_hash} records the hash
+identifying the Ethereum transaction containing the swap. The column
+\texttt{evt\_block\_number} gives the block in which it was recorded,
+while \texttt{evt\_block\_time} gives its recording time. The column
+\texttt{evt\_index}, called the event log index, identifies the event's
+position within the block's event log. Here, \emph{log} means a record
+of blockchain events and has no connection to the mathematical concept
+of a logarithm. We ordered the swap events within each pool first by
+block number and then by event log index, assigning consecutive sequence
+numbers starting from 1. The sequence numbers describe positions in our
+extracted dataset. To identify and match swaps between the two methods,
+we used the combination of pool address, transaction hash, and event log
+index.
+
+The MKR--USDT control provides an example of why this distinction is
+necessary. Swaps 2,782 and 2,783 in the ordered sample have the same
+pool address and transaction hash (abbreviated as
+\texttt{0x344fdf57\ldots{}4a48eea5}), but their event log indices are 132 and
+140, respectively. Counting distinct transaction hashes would treat them
+as one transaction, whereas the event identifiers preserve both swap
+events and allow each to receive a separate detection outcome.
+
+The columns \texttt{amount0In}, \texttt{amount0Out}, \texttt{amount1In},
+and \texttt{amount1Out} record token movements from the liquidity pool's
+perspective \cite{ref5}, \cite{ref16}. The numbers 0 and 1 distinguish the two
+tokens in the pair; \emph{In} indicates a token entering the pool and
+\emph{Out} indicates a token leaving it. In the first swap displayed in
+Figure~\ref{fig:3.1}, \texttt{amount0In} and \texttt{amount1Out} have positive
+values, while \texttt{amount0Out} and \texttt{amount1In} are zero. Thus,
+token 0 enters the pool and token 1 leaves it. These values are recorded
+in the tokens' smallest units and do not necessarily represent whole
+tokens.
+
+For the graph-based adaptation, we represented these token movements as
+directed connections between the pool and the address that initiated the
+Ethereum transaction (\texttt{evt\_tx\_from}). We attributed the token
+entering the pool to that initiating address and the token leaving the
+pool to the same address. This is a modelling assumption rather than a
+direct reconstruction of every token transfer. Transactions may involve
+routing contracts or other intermediaries, so the swap event alone does
+not establish who ultimately received or controlled the tokens.
+
+Before comparing the two methods, we checked that event identifiers were
+unique within each comparison input, that all swaps selected by the
+reduced replication appeared in the adaptation's input, and that their
+sequence positions and initiating addresses agreed. In the detection
+procedures, a \emph{group} is a set of swap events examined together to
+determine whether particular conditions are satisfied. The reduced
+replication examines groups of consecutive swaps in a pool, while the
+WTEYE adaptation identifies groups through its graph-based analysis
+(Section~\ref{sec:4.3}). Groups may overlap: for example, swaps 1, 2 and 3 form
+one group, while swaps 2, 3 and 4 form another. If both groups qualify,
+swaps 2 and 3 still count only once for that method. Consequently, the
+number of distinct selected swaps is divided by the total number of
+recorded swap events in the corresponding pool, as shown in Table~\ref{tab:3.1},
+to obtain the percentage selected.
+
+\section{Preparing token flows for the graph analysis}\label{sec:3.3}
+
+To apply our graph-based WTEYE adaptation, we transformed each suitable
+swap-event record from Dune into two separate records of token movement.
+A swap event contains four amount fields indicating how much of each
+token entered or left the liquidity pool. Our graph-based method,
+however, examines the movement of each token separately and therefore
+requires a direction and an amount for each movement.
+
+For example, suppose a swap event records that 100 units of token X
+entered a liquidity pool and 50 units of token Y left it. We represent
+this exchange as two movements: 100 units of X attributed to a movement
+from the transaction initiator to the pool, and 50 units of Y attributed
+to a movement from the pool to the initiator. This attribution is a
+modelling assumption, as explained in Section 3.2.
+
+Our data-conversion procedure assumes that one token enters the
+liquidity pool while the other leaves it. We therefore checked whether
+each swap event followed one of these two patterns: either token 0
+entered the pool and token 1 left it, or token 1 entered and token 0
+left. In both cases, the other two token-amount fields had to be zero.
+
+If a recorded swap did not satisfy either pattern, our data-preparation
+program stopped and identified the affected record for further
+inspection. We did not automatically convert or discard such records
+because their token movements could not be represented reliably using
+our two-movement model. Failing this check does not establish that the
+swap was suspicious or involved wash trading; it only indicates that the
+record did not satisfy the requirements of our conversion procedure.
+
+As explained in Section~\ref{sec:3.2}, we identified each swap using its liquidity
+pool address, transaction hash, and event log index, and assigned a
+sequence number within the ordered pool dataset. Both movement records
+retained this identifier and sequence number. This allowed us to analyse
+the tokens separately while tracing both movements back to the same
+original swap event.
+
+Table~\ref{tab:3.2} illustrates how the two token movements from a single swap
+were represented and subsequently analysed separately. The example is
+taken from an observed swap in the TOWER--REVV liquidity pool, recorded
+at block 12,060,050 with event log index 130.
+
+In this swap, TOWER entered the liquidity pool while REVV left it. Let P
+represent the liquidity pool and A the address that initiated the
+transaction. Following the modelling assumption described in Section~\ref{sec:3.2}, we represented the TOWER movement as a directed connection from A
+to P and the REVV movement as a directed connection from P to A.
+
+For the graph analysis, we grouped the TOWER movement with TOWER
+movements from other swaps and the REVV movement with REVV movements
+from other swaps. We then examined each token's movements in a separate
+graph and applied the corresponding balance calculations separately.
+This distinction is necessary because TOWER and REVV represent different
+assets, whose quantities cannot be combined directly as a single token
+amount.
+
+The example illustrates the data transformation and does not establish
+whether the swap involved wash trading.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1467}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1537}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3871}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3125}}@{}}
+\caption{Two token movements from one TOWER--REVV swap}\label{tab:3.2}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Token
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Direction
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Amount in token units
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Scaled token amount\textsuperscript{1}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+TOWER & A to P & 3,393.28030837676589075 & 0.00062215 \\
+REVV & P to A & 500 & 0.00176217 \\
+\end{longtable}
+
+\textsuperscript{1} Scaled token amounts are rounded to eight decimal places for display.
+
+Table~\ref{tab:3.2} expresses amounts in token units using the decimals recorded
+in the token metadata, which describes how the token's integer base
+units correspond to its displayed units. Both TOWER and REVV have 18
+decimals. For example, dividing the recorded \seqsplit{500,000,000,000,000,000,000}
+base units by \(\mathbf{10}^{\mathbf{18}}\) gives 500 REVV.
+
+For the graph-based analysis, we scaled the amount of each token
+movement relative to the largest observed movement of the same token in
+the same liquidity pool sample.
+
+The calculation is expressed as
+
+\[s = \frac{a}{a_{\max}},\]
+
+where \(\mathbf{s}\) is the scaled amount, \(\mathbf{a}\) is the
+original recorded amount of a token movement, and
+\(\mathbf{a}_{\mathbf{\max}}\) is the largest observed movement of that
+same token within the corresponding liquidity pool sample.
+
+For example, suppose the largest observed movement of token X in a
+particular liquidity pool was 2,000 units. If another swap involved a
+movement of 500 units of token X, its scaled amount would be
+
+\[s = \frac{500}{2000} = 0.25.\]
+
+This indicates that the movement represents one-quarter of the largest
+observed movement of token X. The largest movement receives a scaled
+value of 1, while all smaller positive movements receive values between
+0 and 1.
+
+We performed this calculation separately for each token and liquidity
+pool sample, using the recorded amounts in the tokens' smallest units.
+The preparation script preserved the original amounts as text and
+calculated the scaled amounts using floating-point arithmetic. These
+scaled amounts were subsequently used as edge weights in our graph-based
+analysis.
+
+However, scaling does not change the balance ratio in exact arithmetic,
+because every movement of that token is divided by the same positive
+number.
+
+To illustrate this, consider the example in Section~\ref{sec:2.3}, where address A
+sends 100 units of token X to liquidity pool P and receives 90 units
+back. The absolute net balance changes are 10 units for A and 10 units
+for P. Dividing their sum by twice the total amount moved gives
+
+\[\frac{10 + 10}{2(100 + 90)} \approx 5.26\%.\]
+
+If both movements are divided by 100, their scaled amounts become 1 and
+0.9. The absolute net balance changes also decrease by the same factor,
+becoming 0.1 for each address. The balance ratio is then
+
+\[\frac{0.1 + 0.1}{2(1 + 0.9)} \approx 5.26\%.\]
+
+Both calculations produce the same result because the scaling factor
+cancels between the numerator and denominator. Thus, scaling changes the
+numerical values used in the calculation but not the balance ratio in
+exact arithmetic.
+
+In our implementation, scaled amounts were calculated using
+floating-point arithmetic, so small numerical differences may occur
+because of limited numerical precision. Furthermore, the scaled amounts
+are not prices, probabilities, or measures of suspiciousness. Since
+TOWER and REVV are different tokens and were scaled independently,
+adding their scaled amounts would not represent a meaningful quantity of
+tokens traded.
+
+We checked the transformation by requiring exactly one row per event and
+token slot. In the TOWER--REVV sample, 6,459 swaps produced 12,918
+movement rows. When a graph calculation selected a movement, the
+retained event identifier allowed us to trace it back to the original
+swap and count that swap once.
+
+\section{Comparison measures}\label{sec:3.4}
+
+For each liquidity pool, we compared the two detection methods using the
+same set of recorded swap events. Let \(\mathbf{N}\) denote the total
+number of distinct swaps observed in that pool. We use \(\mathbf{R}\) to
+represent the set of distinct swaps selected by our reduced replication
+of Gan et al.'s AMM detection method, and \(\mathbf{A}\) to represent
+the set selected by our WTEYE adaptation with the consecutive-swap rule.
+
+The symbols \(\left| \mathbf{R} \right|\) and
+\(\left| \mathbf{A} \right|\) denote the numbers of swaps in these two
+sets, respectively. A swap is considered selected if it belongs to at
+least one group that satisfies all the implemented requirements of the
+corresponding detection method. If a swap belongs to several such
+groups, it is counted only once for that method.
+
+The percentage of observed swaps selected by each method is calculated
+as
+
+\[\text{Reduced replication selection rate} = \frac{|R|}{N} \times 100,\]
+
+\[\text{WTEYE adaptation selection rate} = \frac{|A|}{N} \times 100.\]
+
+In our ECO--USDT sample, we observed 9,449 distinct swap events. The
+reduced replication selected 4,584 of these swaps, corresponding to a
+selection rate of
+
+\[\frac{4584}{9449} \times 100 \approx 48.51\%.\]
+
+The WTEYE adaptation selected 4,653 swaps, corresponding to
+approximately 49.24\%. These values are the observed results of our
+analysis, reported in Section 5.2.
+
+Importantly, a selected swap is not necessarily a confirmed wash trade.
+Selection means that the swap satisfied the method's implemented
+detection conditions, not that its manipulative nature was independently
+verified.
+
+Two detection methods can select nearly the same percentage of recorded
+swaps without selecting exactly the same individual swaps. For example,
+in our ECO--USDT sample, the reduced replication selected 48.51\% of the
+recorded swaps, while the WTEYE adaptation selected 49.24\%. Although
+these percentages are similar, the two methods made different selection
+decisions for 1,345 individual swaps, as reported in Section 5.2.
+
+We assigned each event to one of four categories: selected by both
+methods, by the replication alone, by the adaptation alone, or by
+neither. We call the two middle categories replication-only and
+WTEYE-only, respectively. The four counts sum to \(\mathbf{N}\). Let
+\(\mathbf{S}\) be the number selected by both methods. Reference
+coverage, \(\mathbf{100} \times \mathbf{S}/\left| \mathbf{R} \right|\),
+answers the question ``Of the swaps selected by the replication, what
+percentage did the adaptation also select?'' Reversing the denominator
+gives \(\mathbf{100} \times \mathbf{S}/\left| \mathbf{A} \right|\), the
+percentage of the adaptation's selections shared with the replication.
+Subtracting each percentage from 100 gives the share unique to the
+corresponding method.
+
+For example, in ECO--USDT the two methods shared 3,946 swaps. With the
+replication's 4,584 selections as the denominator, coverage is 86.08\%.
+With the adaptation's 4,653 selections as the denominator, the shared
+percentage is 84.81\%. A third measure, the Jaccard percentage, gives
+both methods equal weight: it divides the shared count by the number of
+distinct swaps selected by either method. Here it is
+\(100 \times 3,946/(4,584 + 4,653 - 3,946)\), or 74.58\%. Swaps selected
+by neither method do not enter this calculation. A percentage with a
+zero denominator is undefined. For example, reference coverage is
+undefined in the MKR--USDT control because the replication selected no
+swaps there.
+
+For the adaptation we also measured how much trading the selected events
+accounted for. For each token in a pool, we summed the amount of that
+token exchanged in the selected swaps, divided by the amount of the same
+token exchanged in all sampled swaps, and multiplied by 100. Amounts
+entering and leaving the pool both count positively, so opposite
+movements do not cancel. The script uses the scaled token amounts from
+Section 3.3. The common scaling factor cancels between numerator and
+denominator. Each token has its own percentage.
+
+These measures distinguish frequency from quantity. In ECO--USDT, the
+adaptation selected 49.24\% of observed swaps, which accounted for
+63.34\% of the USDT exchanged in the sample. The first percentage counts
+events equally. The second weights each event by its USDT amount. Both
+describe activity selected by the adaptation. Because the individual
+swaps lack independently verified wash-trading labels, agreement with
+the reduced replication cannot establish detection accuracy.
+
+% =========================================================
+% CHAPTER 4: METHODOLOGY
+% =========================================================
+\chapter{Methodology}\label{sec:4}
+
+\section{Overview of the detection workflow}\label{sec:4.1}
+
+For each pool in Table~\ref{tab:3.1}, we applied two methods to the same ordered
+swap events. The reduced replication tests whether a sequence
+approximately restores the pool's position in at least one token.
+
+The adaptation calculates each address's net token change within a
+strongly connected component (SCC) of the graph. As explained in Section~\ref{sec:2.3}, an SCC is a group of addresses in which every address can be
+reached from every other address by following the directed token
+movements. We construct these graphs separately for each token within a
+window of swaps.
+
+For each component, we calculate the difference between the amount of
+that token received and sent by every participating address. We then add
+the absolute values of these differences and compare their sum with
+twice the total amount of that token moved within the component. This
+balance criterion evaluates the combined changes across all
+participating addresses rather than requiring each address to recover
+approximately the same amount it originally sent. The calculation is
+explained in detail in Section 4.3.2.
+
+Both methods first identify groups of swaps. We compared their decisions
+after tracing each retained group back to its individual events.
+
+Before applying the reduced replication to the initial pools, we checked
+our interpretation against transactions described by Gan et al.~\cite{ref6}.
+For their XRT--WETH example, we retrieved the two reported pool swaps
+and the three ETH transfers linking their initiators. We also examined
+the published examples of sandwich trading, ordinary arbitrage and
+rebase-token arbitrage \cite[Sec. 7.3]{ref6}. These checks served a specific
+purpose: they tested whether the queries retrieved the evidence needed
+to apply a rule. They did not supply labels for the swaps in our own
+samples.
+
+The reduced replication proceeds in three stages. The coarse filter
+searches for consecutive pool swaps whose net movement is small relative
+to the amount exchanged. The entity checks examine the initiators of a
+candidate group, including whether they are connected by ETH transfers.
+The final stage examines evidence for an alternative explanation, such
+as arbitrage involving another pool \cite[Secs. 7.1--7.3]{ref6}. For the
+main comparison, we checked activity across the transactions belonging
+to a group. A swap entered the reference selection if it belonged to at
+least one group retained after all three stages.
+
+For the adaptation, we began with the two token movements per swap
+described in Section 3.3. In the initial study, we used the same short
+windows and strongly connected components to distinguish two balance
+calculations. The historical C++ implementation from our EtherDelta work
+\cite{ref4} can retain an initial portion of a sequence that passes its
+test. The WTEYE-style calculation documented in the internship report
+evaluates all movements in the component for one token, using the
+balance ratio in Section 2.3. This second calculation, which draws on
+Cui and Gao \cite{ref7}, is the one used in the main comparison.
+
+After generating adaptation candidates, we reconstructed their component
+membership and recalculated their balances. We also checked whether the
+swaps contributing to each component were consecutive in the original
+pool sequence. A group could pass the balance test even when an
+intervening swap belonged to a different component. For the main
+comparison, we used the variant that requires consecutive swaps and
+allows either token to satisfy the balance test. We applied that rule to
+both pools of interest and their controls. Only then did we match the
+two methods' selections by event identifier and calculate the measures
+in Section 3.4. Figure~\ref{fig:4.1} summarizes the workflow used to apply the two methods to
+the same ordered swap events and compare their final selections.
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{media/image2.png}
+\caption{Workflow of the comparison between the reduced replication and the WTEYE adaptation.}\label{fig:4.1}
+\end{figure}
+
+
+\section{Implementing the reduced AMM replication}\label{sec:4.2}
+
+We applied the three stages described by Gan et al.~\cite[Sec. 7]{ref6} to
+groups of swaps from one pool at a time. A group that passed one stage
+became an input to the next. The following rules describe the
+implementation used for ECO--USDT and WETH--wCELO and their controls.
+
+The stage numbers in this replication and the step numbers in the saved
+WTEYE scripts refer to different workflows. Replication Stages 1, 2 and
+3 are the coarse filter, entity checks and MEV checks. In the WTEYE
+files, Step 3 is the candidate search, while Step 5 applies the final
+candidate filters and produces the selections used for comparison. We
+retain these file labels where needed to identify saved outputs, but
+describe the operation alongside them.
+
+\subsection{Coarse filtering of consecutive swaps}\label{sec:4.2.1}
+
+At each position in the ordered pool data, we examined windows of two to
+ten consecutive swap events wherever enough events remained. We required
+the difference between the last and first block numbers to be at most
+200. Two successive swaps in the pool could therefore belong to
+different blocks. A swap could also appear in several windows with
+different starting positions or lengths \cite[Secs. 7.1 and 7.4]{ref6}.
+
+For one token, let \(d_{i}\) be the amount entering the pool minus the
+amount leaving it in swap \(i\). For each window we calculated
+\(\left| \sum_{i}^{}d_{i} \right|/\sum_{i}^{}\left| d_{i} \right|\),
+summing over its swaps. Here \(\sum\) means summation over the swaps in
+the window, and \(\left| d_{i} \right|\) is the absolute value of
+\(d_{i}\). The numerator measures how much of the movement remains after
+opposite flows cancel. The denominator counts movement in both
+directions positively. We calculated the ratio separately for each token
+and retained the window if either ratio was at most 0.05 \cite[Secs. 7.1
+and 7.4]{ref6}. In the example from Section~\ref{sec:2.2}, the pool paid out 100 units
+and received 98 back. The ratio was 2/198, or approximately 1.01\%. This
+token therefore satisfied the balance condition regardless of which
+addresses initiated the two swaps.
+
+\subsection{Entity checks on the initiating addresses}\label{sec:4.2.2}
+
+For each candidate group identified in Stage 1, we examined the Ethereum
+addresses that initiated its swaps, using the \texttt{evt\_tx\_from}
+field in the recorded swap data. If all swaps in a group were initiated
+by the same address, the group automatically passed the address-related
+checks in Stage 2 because no relationship between different addresses
+needed to be established. This did not mean that the swaps were
+confirmed as wash trading or that the group would necessarily pass the
+subsequent detection stage.
+
+When a candidate group contained swaps initiated by two or more
+different addresses, we examined whether each address's own token
+movements approximately balanced. We performed this calculation
+separately for each initiating address, using only the swaps attributed
+to that address within the candidate group.
+
+For each token, we calculated the absolute difference between the amount
+entering and the amount leaving the liquidity pool, divided by the sum
+of these amounts. An initiating address satisfied the
+individual-restoration condition if this ratio was at most 5\% for at
+least one of the two tokens. Every initiating address in the group had
+to satisfy this condition, although different addresses could meet it
+for different tokens.
+
+This procedure represents our implementation of the
+individual-restoration pattern discussed by Gan et al.~\cite[Sec.
+7.2]{ref6}, following the interpretation explained in Section 2.4.
+
+If this test failed, we examined ETH transfers using the relationship
+approach of Gan et al.~\cite[Sec. 7.2]{ref6}. We connected two initiators if
+the evidence showed a direct transfer or a path through one
+intermediary, disregarding transfer direction for this check. We
+filtered identified public-service intermediaries because unrelated
+customers could use the same service. An unidentified intermediary
+remained eligible. To pass, the resulting graph had to connect all
+initiators, although every pair did not need its own direct link. A
+surviving path provides evidence of a relationship while leaving
+ownership unresolved.
+
+For the four main pool samples, we used Dune queries to search for
+ETH-transfer relationships between the transaction initiators of
+candidate groups that had not passed the local Stage 2 checks.
+Specifically, we examined successful Ethereum transactions with a
+positive ETH value, where the sender and recipient were different
+addresses and at least one of them was an initiator under examination.
+We used the \texttt{ethereum.transactions} table and restricted the
+search to blocks 10,000,835 through 15,400,000, inclusive.
+
+For each pair of initiating addresses, the queries checked whether the
+addresses had transferred ETH directly between each other or were
+connected through one common intermediary. Transfer direction was
+ignored when establishing these relationships. Identified public-service
+addresses and their associated transfer links were excluded to reduce
+connections through shared infrastructure.
+
+The search covered the full specified block interval rather than only
+the 200-block window in which the candidate swaps occurred. Its purpose
+was to identify possible relationships between initiating addresses, not
+to search for additional swaps or ERC-20 token transfers. A detected
+relationship did not establish that the addresses belonged to the same
+owner.
+
+The initial study used separate relationship queries. The RFI--WETH
+candidate-2 direct-transfer query, labelled ``Stage 2B'', had no time or
+block restriction. Its two-hop query, labelled ``Stage 2C'', which
+searches for a connection through one intermediary, and the WETH--ANON
+control's direct and two-hop queries used blocks 10,000,835 through
+15,400,000. These are the scopes of the saved queries used in the
+analysis. Their relationships provide retrospective evidence and need
+not have existed at the time of the candidate swaps.
+
+\subsection{Checking candidate groups for arbitrage and sandwich patterns}\label{sec:4.2.3}
+
+The MEV checks are the third stage of the reduced replication. For each
+group that passed the entity checks, we examined the transactions
+containing its swaps. We looked for the three patterns described by Gan
+et al.~\cite[Sec. 7.3]{ref6} using raw swap logs (the original event
+records), decoded exchange activity and token-transfer records. A group
+may look like a round trip in the sampled pool while its transactions
+reveal trades in another pool that explain why the trader exchanged the
+asset and then exchanged it back.
+
+For the ordinary-arbitrage-with-conversion pattern discussed by Gan et
+al.~\cite[Sec. 7.3]{ref6}, we examined whether candidate groups involved
+trading across multiple liquidity pools. Ordinary arbitrage may involve
+buying an asset in one liquidity pool and selling it in another to
+exploit a price difference. When only one pool is examined, such
+transactions may resemble a sequence of opposite swaps associated with
+wash trading, even though the trader also used other pools.
+
+To distinguish these patterns, we examined the swap events in all
+Ethereum transactions containing swaps from each candidate group that
+passed Stage 2. We identified the Uniswap liquidity pools involved in
+these transactions. If a candidate group's transactions contained swaps
+in more than one distinct identified Uniswap pool, we excluded the
+entire group. This rule applied even when the additional pool activity
+occurred in a different transaction from the swaps observed in the
+originally sampled pool.
+
+We also examined ERC-20 token-transfer events within those transactions.
+If a transfer sent tokens to an address identified as an exchange
+contract belonging to another decentralized exchange, we excluded the
+candidate group under the cross-protocol arbitrage rule.
+
+Both conditions are observable exclusion criteria intended to reduce
+potential false positives from arbitrage-related activity. They do not
+require evidence of a realized profit, nor do they independently
+establish that arbitrage occurred.
+
+For the sandwich-attack pattern discussed by Gan et al.~\cite[Sec.
+7.3]{ref6}, we examined whether a candidate group contained transactions
+resembling a sandwich attack. In such an attack, one trader places a
+swap before another trader's transaction and a second, opposite swap
+afterward. The purpose is to exploit the price movement caused by the
+intervening transaction. When the attacker's two swaps are examined
+without the intervening transaction, they may resemble a round trip
+associated with wash trading.
+
+We searched for three chronologically ordered transactions within the
+same Ethereum block and liquidity pool. The first transaction represents
+the attacker's opening swap, the second represents the intervening
+trader's swap, and the third represents the attacker's closing swap. The
+opening and intervening swaps had to exchange tokens in the same
+direction, while the closing swap had to exchange them in the opposite
+direction.
+
+We also required the quantity of the token sold in the closing swap to
+be between 90\% and 110\% of the quantity bought in the opening swap,
+including both limits. For example, if the opening swap bought 100 units
+of a token, the closing swap had to sell between 90 and 110 units of
+that token.
+
+To apply this exclusion to a candidate group, the transactions
+containing the opening and closing swaps had to belong to that group. We
+used transaction initiators and the ETH-transfer relationship evidence
+from Stage 2 to determine whether the two outer transactions were
+potentially linked and whether the intervening trader was distinct from
+the apparent attacker. A candidate group could span several blocks and
+still contain a qualifying three-transaction sequence within one block.
+
+When these conditions were satisfied, we excluded the candidate group
+under our implemented sandwich-pattern rule. This represents an
+observable exclusion criterion and does not independently prove that a
+sandwich attack occurred or establish the full asset-conversion
+strategy.
+
+For the rebase-token arbitrage pattern discussed by Gan et al.~\cite[Sec. 7.3]{ref6}, we examined whether a candidate group's transactions
+contained a pair of opposite swaps in the same liquidity pool. Rebase
+tokens can undergo programmed adjustments to their supply or token
+balances, potentially affecting liquidity-pool prices. A trader may
+exploit the resulting price difference by exchanging one asset for
+another and subsequently reversing the exchange. Such activity may
+resemble wash trading because both swaps occur in the same pool and move
+tokens in opposite directions.
+
+In our reduced replication, we implemented this pattern by examining the
+swap events within each relevant Ethereum transaction. Suppose the first
+swap exchanged token X for token Y. We required a subsequent swap in the
+same transaction and pool to exchange Y back for X. The quantity of Y
+sold in the second swap had to equal exactly the quantity received in
+the first swap, while the quantity of X received in the second swap had
+to exceed the quantity initially spent.
+
+For example, a trader exchanging 100 units of X for 40 units of Y and
+subsequently exchanging those 40 units of Y for 105 units of X would
+satisfy our implemented condition. We compared the original integer
+token amounts to avoid rounding errors.
+
+A transaction satisfying these conditions triggered exclusion of the
+candidate groups containing it. This is our operational interpretation
+of the rebase-arbitrage exclusion pattern. It identifies a particular
+round-trip trading structure but does not verify that a token rebase
+occurred or establish the trader's net economic profit.
+
+We recorded each applicable exclusion reason, since a group could meet
+several rules. If an exclusion rule applied, we excluded the group.
+
+If none of the exclusion rules applied but a candidate group contained a
+nonstandard swap, our implementation would assign the group a separate
+review status rather than automatically retaining it. However, none of
+the candidate groups in our four main pool samples received this status.
+
+Otherwise, we retained it in the reduced reference. We then collected
+the unique sampled swaps belonging to at least one retained group.
+Excluding one group did not exclude a swap that also belonged to another
+retained group. This final set supplies the reference selection used in
+Section 3.4.
+
+\section{Adapting the EtherDelta method to AMM swaps}\label{sec:4.3}
+
+In the EtherDelta internship, a directed edge represented a token
+movement between the addresses associated with the two sides of an
+order-book trade \cite{ref3}, \cite{ref4}. In the Uniswap V2 adaptation, we
+instead represented the liquidity pool as one endpoint of each token
+movement and attributed the other endpoint to the address that initiated
+the Ethereum transaction. For example, when initiator A sends token X
+into the pool P, the corresponding directed edge is A \(\rightarrow\) P. When
+initiator B receives token X from the pool, the edge is P \(\rightarrow\) B.
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{media/image3.png}
+\caption{Comparison of token-flow graphs for an order-book trade and the Uniswap V2 AMM adaptation. The arrows represent movements of token X. In an AMM, separate movements can connect initiators through the pool without direct trading between them. Source: Author's illustration.}\label{fig:4.2}
+\end{figure}
+
+
+This representation changes the interpretation of graph connectivity. As
+illustrated in Figure~\ref{fig:4.2}, two initiators can be connected through the
+liquidity pool even if they have never traded directly with each other.
+If movements occur in both directions between each initiator and the
+pool, the resulting directed graph can contain a strongly connected
+component involving both initiators. Such connectivity reflects the
+structure of the adapted token-flow representation and does not, by
+itself, establish common ownership, coordinated trading, or wash
+trading. We therefore examined both the direction and the amount of
+token movements when identifying structural candidates.
+
+\subsection{Constructing a graph within a pool window}\label{sec:4.3.1}
+
+Starting at each swap in the ordered pool sample, we considered windows
+of two through ten consecutive events, subject to a maximum span of 200
+blocks. These bounds follow the window settings used for the reduced
+replication \cite[Secs. 7.1 and 7.4]{ref6}. For each eligible window we
+constructed two graphs, one for each token. Section~\ref{sec:3.3} describes the
+preparation of their inputs. For the chosen token, each swap contributed
+one edge from the attributed source to the destination. A source is the
+address assigned the outgoing movement; a destination is the address
+assigned the incoming movement. We preserved repeated movements between
+the same addresses because each arose from a distinct swap.
+
+We identified the strongly connected components using edge directions.
+Within each component, we kept only movements whose source and
+destination both belonged to that component. We required at least two
+distinct addresses and at least two internal movements. These internal
+movements, in swap order, formed the input to the balance calculation. A
+movement elsewhere in the window could therefore fall outside the
+component. This distinction between the original window and the swaps
+actually tested matters for the consecutive-swap rule below.
+
+The graph representation imposes a specific structure. Every edge joins
+an initiator to the sampled pool. If A and B each have movements into
+and out of the pool, the paths A \(\rightarrow\) P \(\rightarrow\) B and B \(\rightarrow\) P \(\rightarrow\) A place them in the
+same SCC, even if they traded independently. Moreover, each ordinary
+swap reverses direction between its two token graphs. Reversing every
+edge preserves mutual reachability, so the two graphs for the same
+window have identical SCC membership. Their internal movements have
+different token amounts, which can produce different balance decisions.
+Thus SCC membership reflects the reconstructed directions and does not
+establish coordination among the initiators.
+
+\subsection{Testing the balance of a component}\label{sec:4.3.2}
+
+For each component, we considered the internal movements of one token in
+swap order. We retained the component as a balance candidate when
+
+\[\frac{\parallel S(m) - S(0) \parallel_{1}}{2V_{total}} < 0.10.\]
+
+Here \(m\) is the number of internal movements. \(S(0)\) and \(S(m)\)
+denote the address balance vectors before the first movement and after
+the last. A vector is an ordered list with one entry per address. Each
+entry of \(S(m) - S(0)\) is the amount of the chosen token that one
+address received minus the amount it sent within the component. The pool
+is included as an address. The notation
+\(\parallel \cdot \parallel_{1}\) means adding the absolute values of
+these entries. Taking absolute values prevents a gain at one address
+from cancelling a loss at another. These are changes attributable to the
+selected movements, not a reconstruction of each address's complete
+holdings.
+
+\(V_{total}\) is the sum of the positive amounts on all internal
+movements of the chosen token, each counted once. The denominator
+\(2V_{total}\) counts that movement twice because each transfer
+contributes a sent amount at its source and an equal received amount at
+its destination. The ratio therefore compares the total absolute net
+changes with the total received-and-sent amounts. The strict inequality
+means that a ratio of exactly 0.10 fails the test. The numerator uses
+net changes at addresses; the denominator uses all the internal
+movement, including amounts that later return.
+
+The ratio limits aggregate imbalance relative to total movement. It does
+not place a separate relative bound on each address. For an illustrative
+example, let A send 100 units of one token to P and receive 100 back,
+while B sends 10 units to P and receives 1 back. All three vertices
+belong to one SCC. Their net changes are 0 for A, $-$9 for B and +9 for P.
+The ratio is 18 / (2 $\times$ 211), approximately 4.27\%, so the component
+passes even though B receives back only one tenth of the amount it sent.
+The large balanced movements involving A make B's imbalance a small
+share of the component's total movement.
+
+We applied the balance criterion in Cui and Gao's Equation (6), with
+their experimental threshold of 10\%, to the complete set of internal
+movements in each component \cite[Sec. 3.2]{ref7}. This choice distinguishes
+the main adaptation from the historical C++ implementation, which can
+retain the longest initial portion satisfying its own balance rule
+\cite{ref4}. Our pool representation, window construction and final
+consecutiveness requirement specify how we applied the criterion to AMM
+swaps.
+
+\subsection{Checking candidate membership and consecutiveness}\label{sec:4.3.3}
+
+Overlapping windows can produce the same component more than once.
+Within each pool and token, we kept one record for each distinct ordered
+set of candidate swap indices, meaning their sequence positions in the
+pool sample. In the validation step we reconstructed the component and
+recalculated its balance, then recorded which token or tokens passed for
+that set of swaps. We also checked whether its indices filled every
+position between the first and last selected swaps in the pool sample.
+
+A small illustrative window shows why this last check is necessary.
+Consider three successive swaps and follow token X only. At position 1,
+address A sends 100 units to pool P. At position 2, address B sends 40
+units to P. At position 3, P sends 98 units to A. In this window, A and
+P can reach each other in both directions. B can reach P, but there is
+no directed path back to B. The internal movements of the component
+containing A and P therefore come from positions 1 and 3.
+
+Across those two movements A has a net change of $-$2 units and P a net
+change of +2. The balance ratio is (2 + 2) / (2 $\times$ 198), or about 1.01\%,
+so the component passes the balance test. Yet positions 1 and 3 skip a
+recorded pool swap. The consecutive-swap rule rejects this group. The
+example illustrates a rejection of one group: either swap could still
+belong to a different group that meets all the requirements.
+
+We compared four ways of filtering the validated candidates: keep all
+groups, require consecutive swaps, require both tokens to pass for the
+same group, or require both conditions. We used the consecutive-swap
+variant for the main comparison. Under that rule, a group qualified if
+its indices were consecutive and at least one token passed the component
+balance test. We collected the distinct event identifiers from the
+retained groups. This produced the adaptation's swap selection for each
+pool and allowed us to compare it directly with the reference selection
+from Section 4.2.
+
+\section{Validation and reproducibility}\label{sec:4.4}
+
+We checked three points at which an implementation error could change
+the comparison: the calculation of a balance ratio, the assignment of
+swaps to candidate groups, and the matching of the two methods' final
+selections. For the reduced replication, we also checked our
+interpretation against the published transactions described in Section~\ref{sec:4.1} \cite{ref6}. For the adaptation, we used examples with known numerical
+answers and reconstructed the candidates from their saved inputs.
+
+\subsection{Checking the replication using transaction examples reported by Gan et al.}\label{sec:4.4.1}
+
+To assess whether our reduced replication implemented the intended
+detection rules, we examined specific Ethereum transactions discussed by
+Gan et al.~\cite{ref6}. These transactions were recorded on the Ethereum
+blockchain and subsequently used by the authors to illustrate
+wash-trading and arbitrage-related patterns. They provided reference
+cases with documented characteristics against which we could check our
+implementation.
+
+We retrieved the corresponding transaction data and examined whether our
+calculations and detection procedures reproduced the relevant
+observations described in the paper. The XRT--WETH example was used to
+check the coarse-filtering and entity-recognition procedures, while the
+sandwich, ordinary-arbitrage and rebase-token examples were used to
+examine the exclusion rules. These checks helped identify potential
+implementation errors and assess whether the required evidence could be
+reconstructed. They did not independently establish the accuracy of the
+complete detection framework or provide ground-truth wash-trading labels
+for our empirical pool samples.
+
+The XRT--WETH example in Gan et al.~\cite[Fig. 2 and Sec. 8.2.3]{ref6}
+illustrates why we performed two separate checks on the same candidate
+group. In Stage 1, we examined whether the swaps approximately restored
+the liquidity pool's token position. In Stage 2, we examined whether the
+Ethereum addresses initiating those swaps were connected through ETH
+transfers, as required by the entity-recognition procedure.
+
+Gan et al.~report that one address bought 67.496972896 XRT and a second
+address subsequently sold the same quantity back to the pool.
+Consequently, the net change in the pool's XRT balance was zero, giving
+a restoration ratio of zero for that token. However, the two swaps were
+initiated by different addresses. The cancellation of their token
+movements at the pool level did not establish whether those addresses
+were related. We therefore examined ETH-transfer records to determine
+whether the initiators satisfied the entity-relationship criterion.
+
+We retrieved both target swaps from the raw pool records. To check
+consecutiveness, the validation script orders every swap in the pool
+between the target blocks and compares the positions of the two events.
+Comparing their timestamps alone would leave open the possibility of an
+intervening swap. In a separate ETH-transfer query, we recovered the
+three direct transfers reported between the two initiators. This is the
+evidence used by the relationship branch of the entity check. It
+establishes that the addresses transferred ETH to one another, while the
+identity of their owner remains unknown.
+
+The sandwich example tests a different part of the method \cite[Fig.
+5]{ref6}. The two outer transactions convert WETH to USDT and later convert
+USDT back to WETH. Our validation script first isolates those swaps in
+the conversion pool. It then examines the NGC--USDT pool, where the
+opening transaction buys NGC, another trader buys NGC, and the closing
+transaction sells NGC. This order gives the outer swaps an economic
+explanation that is invisible when we inspect only the WETH--USDT pool.
+The evidence used for exclusion is the ordered sequence of swaps.
+
+For the ordinary-arbitrage example, we inspected the decoded trades in
+the two transactions identified by Gan et al.~and counted the distinct
+pools involved \cite[Sec. 7.3]{ref6}. For the rebase-token example, the
+decoded trade records did not show all the historical swap activity. We
+therefore inspected the raw swap events for the reported transaction and
+compared the directions and amounts of the two swaps in the same pool.
+These examples checked whether our queries and rules could recover the
+evidence described in the paper. They supply no independent labels for
+the six pools in our comparison.
+
+\subsection{Checking the adaptation and the matched events}\label{sec:4.4.2}
+
+Before running the balance test on the pool data, we checked short
+sequences for which we could calculate the result by hand. For equal
+outward and return movements of 100 units, the expected ratio was zero.
+For movements of 100 and 90 units, it was 20/380, below the threshold.
+For 100 and 80 units, it was 40/360, above the threshold. We also
+divided both amounts in the 100/90 example by 100 and checked that the
+computed ratio stayed the same within numerical tolerance. A separate
+graph check used a one-way path from A through the pool to B. Although
+the pool received and sent equal amounts, the graph had no return path
+and produced no component eligible for the balance test.
+
+For each saved adaptation candidate, we returned to its source window
+and token. We reconstructed the component, compared its exact swap
+indices with the recorded membership, and recalculated the numerator,
+denominator and threshold decision in Section 4.3.2. We also compared
+the MD5 checksum (a numerical fingerprint of the file contents) of each
+prepared input file with the value recorded during candidate generation.
+This allowed us to detect a change in the input before interpreting a
+discrepancy as a change in the calculation.
+
+The saved validation summary for WETH--wCELO records 2,433 reconstructed
+candidate groups and 3,616 distinct candidate swaps. For its TOWER--REVV
+control, it records 54 groups and 104 distinct candidate swaps. Both
+samples passed the candidate recalculation, event-identifier and
+summary-count checks. These are intermediate counts from before the
+consecutive-swap filter. They serve as a checkpoint for reproducing the
+adaptation and must be kept separate from the final selections.
+
+For the final comparison we read the saved decisions for the
+consecutive-swap variant and the reduced replication. Within each
+sample, we required unique event identifiers and checked that every
+reference-selected swap occurred in the adaptation's input. For each
+matched event, we also compared its position in the pool sequence and
+its initiating address. Finally, the counts for the four categories in
+Section~\ref{sec:3.4} had to sum to the number of observed swaps. These checks
+establish that the reported comparison follows from the recorded events
+and implemented rules. Determining whether a selected swap was actually
+a wash trade would require independent evidence about that swap. Aloosh
+and Li \cite{ref17}, for example, had access to internal Mt. Gox records
+that identified the buyer and seller on each trade. They could check
+whether the same trader ID appeared on both sides. Our Uniswap samples
+record swaps against a pool and provide no equivalent account-level
+test.
+
+% =========================================================
+% CHAPTER 5: RESULTS
+% =========================================================
+\chapter{Results}\label{sec:5}
+
+We compared two methods on the same recorded Uniswap V2 swaps: our
+reduced replication of Gan et al.'s AMM detection method \cite{ref6} and our
+internship-based WTEYE adaptation. In the two main pools, the methods
+frequently selected the same swaps, but the extent of agreement
+differed. In ECO--USDT, the WTEYE adaptation selected 3,946 of the 4,584
+swaps selected by the reduced replication (86.08\%). In WETH--wCELO, it
+selected 1,883 of 3,019 (62.37\%). These percentages use the
+replication's selections as the denominator. They measure overlap with
+that method; the samples contain no independent labels for wash trading.
+
+Counting swaps and measuring token amounts gave different pictures of
+the selected activity. In ECO--USDT, the WTEYE adaptation selected
+49.24\% of swaps, which accounted for 63.34\% of the USDT exchanged. In
+WETH--wCELO, it selected 19.95\% of swaps, accounting for 22.49\% of the
+WETH and 17.80\% of the wCELO. Each token percentage refers to the
+amount traded in that token within its own pool.
+
+The saved decisions explain some disagreements in both directions. Among
+swaps selected by the replication, the WTEYE consecutive-swap rule
+removed 307 in ECO--USDT and 414 in WETH--wCELO. Other
+reference-selected swaps were already absent before this rule was
+applied. In the opposite direction, many WTEYE-only swaps belonged to
+groups that the replication excluded during its checks for arbitrage and
+sandwich patterns. The recorded timings cover individual stages of these
+procedures, which limits the computational comparison.
+
+We first show the decisions for individual swaps in the small RFI--WETH
+study and its control (Section~\ref{sec:5.1}). Sections~\ref{sec:5.2} and 5.3 give the swap
+counts and token amounts for the two main pools and their controls.
+Section~\ref{sec:5.4} identifies the rules to which disagreements can be traced.
+Section~\ref{sec:5.5} reports the available execution times.
+
+\section{Initial study: both methods selected swaps 17 and 18 in RFI--WETH}\label{sec:5.1}
+
+Table~\ref{tab:5.1} summarizes the final swap selections produced by both
+detection methods for the initial RFI--WETH sample and its WETH--ANON
+control.
+
+In RFI--WETH, both methods selected swaps 17 and 18. The reduced
+replication also selected swaps 32 and 33, giving it four selections
+among 36 observed swaps (11.11\%), compared with two for WTEYE (5.56\%).
+These numbers identify positions in the ordered pool sample.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2075}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1156}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1071}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2092}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2041}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1565}}@{}}
+\caption{Unique swaps selected by the reduced replication and the WTEYE adaptation}\label{tab:5.1}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Total}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Both}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Replication only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{WTEYE adaptation only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neither}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+RFI--WETH & 36 & 2 & 2 & 0 & 32 \\
+WETH--ANON & 39 & 0 & 0 & 0 & 39 \\
+\end{longtable}
+
+All swaps selected by the adaptation on RFI--WETH also appeared in the
+reference set. In the reverse direction, the adaptation covered two of
+the four reference-selected swaps (50\%). The Jaccard overlap was also
+50\%, since the two methods selected four distinct swaps between them.
+The saved labels identify precisely where the methods differed. Swaps 32
+and 33 were already consecutive, and even before we applied the
+consecutiveness requirement the adaptation had selected only swaps 17
+and 18. The final filter therefore cannot explain this disagreement.
+These outputs alone do not establish why the earlier graph and balance
+checks produced no candidate containing 32 or 33.
+
+In the WETH--ANON control, the consecutive-swap rule did change the
+outcome. Before we imposed it, the adaptation produced six candidate
+groups covering eight of the 39 swaps (20.51\%). All six groups
+contained a gap in the pool sequence, so none survived. The reduced
+replication reached the same empty selection by a different route: none
+of its candidate groups passed the initiator checks in Stage 2. Stage 3
+was therefore unnecessary for this pool.
+
+For this control, the two final sets were identical, but reference
+coverage and Jaccard overlap were undefined because their denominators
+were zero. Without independent labels for the swaps, the eight events
+removed by the rule cannot be counted as verified false positives.
+
+\section{ECO--USDT: similar selection rates, different swaps}\label{sec:5.2}
+
+In ECO--USDT, the reduced replication and the WTEYE adaptation disagreed
+on 1,345 of the 9,449 swaps despite selecting nearly equal totals. The
+reduced replication selected 4,584 swaps (48.51\%) and WTEYE selected
+4,653 (49.24\%). Table~\ref{tab:5.2} separates the shared and exclusive selections
+for this pool and its 7,815-swap MKR--USDT control.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1846}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1174}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1174}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1913}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2517}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1376}}@{}}
+\caption{Unique swaps selected within each pool}\label{tab:5.2}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Total}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Both}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Replication only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{WTEYE adaptation only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neither}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ECO--USDT & 9,449 & 3,946 & 638 & 707 & 4,158 \\
+MKR--USDT & 7,815 & 0 & 0 & 9 & 7,806 \\
+\end{longtable}
+
+The two methods shared 3,946 ECO--USDT swaps. However, their exclusive
+selections---638 for the reduced replication and 707 for WTEYE---largely
+offset each other, leaving a difference of just 69 swaps in their
+overall selection totals. The shared set covered 86.08\% of the
+replication's selections and 84.81\% of WTEYE's selections. Of the 5,291
+swaps selected by either method, 74.58\% were selected by both (Jaccard
+overlap).
+
+In MKR--USDT, the reduced replication selected no swaps. All 77 groups
+that reached Stage 3 involved multiple identified Uniswap pools across
+their transactions, satisfying the exclusion rule in Section 4.2.3. The
+WTEYE adaptation retained four groups covering nine distinct swaps.
+Reference coverage is undefined here because the reference selection is
+empty. The Jaccard overlap is defined and equals zero: the union
+contains nine swaps, and none is shared. The nine WTEYE-only events
+establish a difference between the methods. The control designation does
+not determine whether those events were wash trades.
+
+\subsection{WTEYE-selected swaps accounted for 63.34\% of USDT traded in ECO--USDT}\label{sec:5.2.1}
+
+The WTEYE adaptation selected just under half of the ECO--USDT swaps,
+but those swaps accounted for nearly two thirds of the USDT exchanged.
+Table~\ref{tab:5.3} reports the saved token-volume shares for the consecutive-swap
+variant. Each column uses the total traded amount of the corresponding
+token in that pool, counting inflows and outflows positively.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2355}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2322}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2753}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2571}}@{}}
+\caption{WTEYE-selected activity as a percentage of the sampled pool}\label{tab:5.3}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of swaps}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of ECO or MKR\textsuperscript{1}}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of USDT}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ECO--USDT & 49.24\% & 51.55\% & 63.34\% \\
+MKR--USDT & 0.12\% & 0.19\% & 0.45\% \\
+\end{longtable}
+
+\textsuperscript{1} The third column uses ECO for the ECO--USDT pool and MKR for the
+MKR--USDT pool.
+
+The same selected swaps accounted for 51.55\% of the ECO exchanged. Each
+token percentage divides the selected amount of that token by its total
+amount across all sampled swaps. Both the numerator and denominator
+therefore depend on the token. The percentages can differ because the
+ECO and USDT amounts exchanged vary in proportion across swaps. If every
+swap exchanged the two tokens in a constant proportion, the two
+selected-volume percentages would be equal.
+
+In MKR--USDT, the nine selected swaps accounted for 0.19\% of MKR traded
+and 0.45\% of USDT traded. Although the two pools share USDT, each
+percentage describes activity relative to its own pool and observation
+window. The comparison with the reduced replication in Table~\ref{tab:5.2} is at
+the level of swap events.
+
+\section{WETH--wCELO: lower overlap with the reduced replication}\label{sec:5.3}
+
+In WETH--wCELO, the WTEYE adaptation selected 1,883 of the 3,019 swaps
+selected by the reduced replication (62.37\%). Reference coverage was
+23.71 percentage points lower than in ECO--USDT under the same rules
+(86.08\% $-$ 62.37\%). Of the 11,417 swaps observed in WETH--wCELO, the
+replication selected 26.44\% and WTEYE selected 19.95\%. Table~\ref{tab:5.4} gives
+the counts for this pool and the 6,459-swap TOWER--REVV control.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1976}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1173}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1173}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1910}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2395}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1374}}@{}}
+\caption{Unique swaps selected within each pool}\label{tab:5.4}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Total}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Both}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Replication only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{WTEYE adaptation only}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neither}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+WETH--wCELO & 11,417 & 1,883 & 1,136 & 395 & 8,003 \\
+TOWER--REVV & 6,459 & 2 & 0 & 20 & 6,437 \\
+\end{longtable}
+
+The replication alone selected 1,136 swaps, while WTEYE alone selected
+395. The shared set represented 82.66\% of WTEYE's 2,278 selections.
+Taken together, the methods selected 3,414 distinct swaps, giving a
+Jaccard overlap of 55.16\%. The difference in coverage between pools
+describes how often the methods selected the same events. It does not by
+itself identify why they diverged.
+
+In TOWER--REVV, the replication retained one group containing two swaps.
+The WTEYE adaptation selected both, along with 20 others. Reference
+coverage was therefore 100\% (2 of 2), while only 9.09\% of the WTEYE
+selections were shared (2 of 22). The 100\% figure reflects just two
+reference-selected swaps and therefore provides limited evidence of
+general agreement between the methods. As explained in Section~\ref{sec:3.1},
+TOWER--REVV was a replacement control with fewer observed swaps than
+WETH--wCELO. Figure~\ref{fig:5.1} summarizes the distribution of swap-level
+selection outcomes across ECO--USDT, MKR--USDT, WETH--wCELO, and
+TOWER--REVV.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{media/image4.png}
+\caption{Distribution of swap-level selection outcomes in the four main liquidity pools. Each bar represents 100\% of the recorded swaps in the corresponding pool. The segments show the percentages of swaps selected by both methods, selected only by the reduced replication, selected only by the WTEYE adaptation, or selected by neither method. Percentages are calculated from Tables 5.2 and 5.4.}\label{fig:5.1}
+\end{figure}
+
+
+\subsection{WETH and wCELO shares differed for the same selected swaps}\label{sec:5.3.1}
+
+WTEYE-selected events accounted for 22.49\% of WETH traded and 17.80\%
+of wCELO traded, compared with 19.95\% of the pool's swaps. Table~\ref{tab:5.5}
+gives the final filtered results for the consecutive-swap variant, saved
+in the WTEYE Step 5 outputs. The token columns describe the same events,
+each expressed as a share of the corresponding token's total traded
+amount.
+
+\Needspace{13\baselineskip}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2052}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1825}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2924}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3199}}@{}}
+\caption{WTEYE-selected activity as a percentage of the sampled pool}\label{tab:5.5}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of swaps}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of WETH or TOWER\textsuperscript{1}}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Share of wCELO or REVV\textsuperscript{1}}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+WETH--wCELO & 19.95\% & 22.49\% & 17.80\% \\
+TOWER--REVV & 0.34\% & 0.32\% & 0.31\% \\
+\end{longtable}
+
+\par\noindent{\footnotesize \textsuperscript{1} Token names follow the order of the pool rows: WETH and wCELO in the first row, TOWER and REVV in the second.}\par
+
+In TOWER--REVV, WTEYE selected 22 swaps, or 0.34\% of the control
+sample. They accounted for 0.32\% of the TOWER and 0.31\% of the REVV
+exchanged.
+
+These percentages describe the proportion of trading volume associated
+with WTEYE-selected swaps rather than independently verified
+wash-trading volume. The available data do not establish which of these
+events, if any, involved wash trading.
+
+\section{Tracing disagreements to the detection rules}\label{sec:5.4}
+
+Sections~\ref{sec:5.2} and 5.3 show that the two detection methods selected many
+of the same swaps, while also producing method-specific selections. To
+investigate these differences, we examined how swaps selected by only
+one method were affected by the detection and filtering rules of the
+other. We first consider replication-only swaps in relation to the WTEYE
+consecutive-swap requirement, followed by WTEYE-only swaps and the
+stages of the reduced replication.
+
+Another important distinction is that the methods use different balance
+conditions. The reduced replication applies a 5\% threshold to measure
+how closely the amounts of a token entering and leaving a liquidity pool
+cancel out over a group of swaps. In contrast, the WTEYE adaptation
+applies a 10\% threshold to measure the combined absolute net changes
+attributed to addresses within a token-flow component, relative to twice
+the total amount moved. Since these thresholds measure different
+quantities, comparing their numerical values alone cannot explain why a
+particular swap was selected by one method but not the other.
+
+\subsection{Swaps selected only by the reduced replication}\label{sec:5.4.1}
+
+We traced replication-only swaps through WTEYE\textquotesingle s final
+filtering operation, labelled Step 5 in the saved workflow. This
+operation applies the consecutive-swap requirement to candidate groups
+that have already passed the component-balance test. We attributed a
+swap\textquotesingle s exclusion to this rule only when it appeared in
+at least one candidate group before filtering but in no group afterward.
+Table~\ref{tab:5.6} separates these swaps from replication-only swaps absent from
+WTEYE\textquotesingle s candidate selection before filtering.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2239}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2875}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2451}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2435}}@{}}
+\caption{Reference-only swaps by their status before the WTEYE filter}\label{tab:5.6}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Removed by consecutive-swap rule}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Absent before filtering}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Total reference only}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ECO--USDT & 307 & 331 & 638 \\
+WETH--wCELO & 414 & 722 & 1,136 \\
+\end{longtable}
+
+In ECO--USDT, 4,253 swaps selected by the reduced replication also
+appeared in at least one WTEYE candidate group before the
+consecutive-swap filter. Of these, 3,946 remained selected afterward.
+The difference of 307 gives the replication-selected swaps excluded at
+this step. In WETH--wCELO, the corresponding count fell from 2,297 to
+1,883, a difference of 414. Neither control pool had any reference-only
+swaps.
+
+The remaining 331 ECO--USDT and 722 WETH--wCELO swaps were absent from
+the initial WTEYE selection. The saved labels establish this outcome,
+but they do not distinguish between the absence of a qualifying
+component and failure of its address-balance test. Assigning either
+explanation to an individual swap would require examining the eligible
+windows containing that event.
+
+\subsection{Swaps selected only by the WTEYE adaptation}\label{sec:5.4.2}
+
+Among the 707 swaps selected only by WTEYE in ECO--USDT, 655 belonged to
+at least one candidate group that passed Stages 1 and 2 of the reduced
+replication, but no group containing them survived Stage 3. The
+corresponding count was 199 of 395 WTEYE-only swaps in WETH--wCELO.
+Table~\ref{tab:5.7} classifies each WTEYE-only swap by the first replication stage
+after which no group containing that swap survived. At Stage 1, no
+containing group passed the coarse filter. At Stage 2, at least one
+group passed the coarse filter, but none passed the initiator checks. At
+Stage 3, at least one group passed the initiator checks, but none
+survived the final exclusion checks.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2228}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1789}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1789}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1886}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2309}}@{}}
+\caption{First replication stage with no surviving group for a WTEYE-only swap}\label{tab:5.7}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Coarse filter}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Initiator checks}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{MEV checks}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Total WTEYE only}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ECO--USDT & 27 & 25 & 655 & 707 \\
+MKR--USDT & 0 & 3 & 6 & 9 \\
+WETH--wCELO & 93 & 103 & 199 & 395 \\
+TOWER--REVV & 2 & 2 & 16 & 20 \\
+\end{longtable}
+
+The earlier replication stages accounted for 52 of the 707 WTEYE-only
+swaps in ECO--USDT: 27 at the coarse filter and 25 at the initiator
+checks. In WETH--wCELO, these stages accounted for 196 of the 395
+WTEYE-only swaps: 93 at the coarse filter and 103 at the initiator
+checks. Thus the final exclusion checks accounted for a larger share of
+WTEYE-only swaps in ECO--USDT than in WETH--wCELO.
+
+We linked the Stage 3 decision for each candidate group to its member
+swaps and counted each WTEYE-only swap once per exclusion rule. In
+ECO--USDT, 547 of the 655 swaps excluded at Stage 3 belonged to at least
+one group that triggered the multi-pool arbitrage check. In WETH--wCELO,
+183 of the 199 belonged to at least one group that triggered the
+sandwich-pattern check. In the controls, all six MKR--USDT swaps and all
+16 TOWER--REVV swaps excluded at Stage 3 belonged to groups that
+triggered the multi-pool check.
+
+The distinction between a group decision and a swap count is especially
+important at Stage 3. A group can trigger the multi-pool rule because
+another transaction in the group involves a second pool. Every member
+swap loses that route into the reference selection, even if its own
+transaction used only one pool. A group can also trigger more than one
+exclusion rule. Table~\ref{tab:5.7} therefore identifies the replication stage at
+which each WTEYE-only swap ceased to belong to a surviving candidate
+group. The exclusion-rule counts describe membership in candidate groups
+satisfying particular exclusion conditions; they do not establish that
+each individual swap was itself an arbitrage trade or part of a sandwich
+attack.
+
+\section{Recorded execution times and limits of the performance comparison}\label{sec:5.5}
+
+The WTEYE candidate search took 200.29 seconds in ECO--USDT and 231.33
+seconds in WETH--wCELO. Table~\ref{tab:5.8} reports the saved candidate-search
+times (WTEYE Step 3) for all six samples. We performed these
+computations using R 4.5.1 and igraph 2.2.1. The recorded execution
+times cover graph construction, strongly connected component
+identification, and balance calculations with numerical checks.
+Token-flow table preparation occurred before timing began, while
+validation, consecutive-swap filtering, and comparison with the
+replication occurred afterward.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2359}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1695}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2126}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1794}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2027}}@{}}
+\caption{Recorded WTEYE Step 3 search time in each pool sample}\label{tab:5.8}\\
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Pool}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Swap events}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Eligible windows}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Balance tests}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Elapsed seconds}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+RFI--WETH & 36 & 279 & 170 & 0.95 \\
+WETH--ANON & 39 & 306 & 160 & 1.14 \\
+ECO--USDT & 9,449 & 42,201 & 62,674 & 200.29 \\
+MKR--USDT & 7,815 & 12,947 & 330 & 33.93 \\
+WETH--wCELO & 11,417 & 47,661 & 42,376 & 231.33 \\
+TOWER--REVV & 6,459 & 12,294 & 1,818 & 47.91 \\
+\end{longtable}
+
+The number of swaps alone does not describe the computational work
+performed. Although MKR--USDT contained more swaps than TOWER--REVV, its
+candidate search took less time (33.93 versus 47.91 seconds). The
+corresponding searches performed 330 and 1,818 balance tests,
+respectively. Since the samples also differed in other characteristics,
+these observations do not isolate the individual effects of swap counts,
+eligible windows, or component structure on runtime.
+
+We used a free Dune account and encountered a two-minute limit when
+running queries. During Stage 2 of the reduced replication, the R script
+submitted ETH-relationship queries through the Dune API. Each HTTP
+request had a 120-second timeout, while the script separately checked
+whether the remote query had completed. The request timeout and the
+elapsed interval recorded for a remote query therefore describe
+different operations.
+
+The saved Dune logs marked both queries as completed. Their execution
+start and end timestamps were 131.94 seconds apart for ECO--USDT and its
+control, and 68.23 seconds apart for WETH--wCELO and its control. The
+logs do not establish how the account limit was enforced. These
+measurements concern remote queries, whereas Table~\ref{tab:5.8} reports local
+WTEYE candidate-search times. They therefore cannot be used to rank the
+two methods by overall execution time.
+
+The available outputs do not provide comparable execution times for the
+complete workflows, peak-memory measurements, or controlled experiments
+using progressively larger subsets of the same input. Consequently, our
+computational evaluation is restricted to the recorded stages. We cannot
+establish which method is faster overall, compare their memory
+efficiency, or determine how their computational requirements scale with
+increasing data size.
+
+% =========================================================
+% CHAPTER 6: DISCUSSION AND CONCLUSION
+% =========================================================
+\chapter{Discussion and conclusion}\label{sec:6}
+
+\section{What transfers from EtherDelta to Uniswap V2}\label{sec:6.1}
+
+We adapted the EtherDelta address-balance calculation to Uniswap V2 by
+comparing the sum of absolute net token changes attributed to addresses
+within a component with twice the component\textquotesingle s total
+token movement. To apply this calculation to AMM swaps, we changed how
+graph edges represent trading activity. On EtherDelta an order could be
+matched with another trader's order \cite{ref3}, \cite{ref4}. In our adaptation,
+an edge connects the pool to the transaction initiator, whom we use as a
+proxy for the trader. Table~\ref{tab:3.2} shows the consequence for one observed
+swap. The pool received TOWER and released REVV, giving one movement in
+each token graph linked to the same recorded event. Thus, the adaptation
+preserves the mathematical balance criterion while changing the trading
+relationships represented by the graph.
+
+A cycle through the pool establishes a return path in the reconstructed
+graph. The balance test in Section~\ref{sec:4.3.2} adds an aggregate condition on
+the amounts attributed to the component's addresses, including the pool.
+Passing this test leaves open how closely each individual address
+recovered its own position. The consecutive-swap rule adds a separate
+requirement that the contributing events occur without an intervening
+swap in the same pool. In WETH--ANON, eight swaps belonged to groups
+that passed the aggregate balance test, yet no group survived the
+consecutive-swap requirement. This illustrates that satisfying the
+aggregate balance condition is insufficient for final selection when the
+contributing swaps are not consecutive in the pool\textquotesingle s
+recorded sequence.
+
+Despite examining different evidence, the reduced replication and WTEYE
+adaptation selected some of the same swaps. In ECO--USDT, their
+selection totals differed by only 69 swaps, although they disagreed on
+1,345 individual events (Table~\ref{tab:5.2}). The adaptation covered 86.08\% of
+the replication's selections in ECO--USDT and 62.37\% in WETH--wCELO.
+Matching the same events across methods made these differences visible.
+A comparison of the two totals alone would have obscured them.
+
+The saved stage-level decisions show that the disagreements arose at
+different points in the detection workflows. The WTEYE consecutive-swap
+requirement accounted for 307 replication-only swaps in ECO--USDT and
+414 in WETH--wCELO, while other replication-only swaps were already
+absent before this filter. Conversely, 547 WTEYE-only swaps in ECO--USDT
+belonged to groups that triggered the replication\textquotesingle s
+multi-pool check, and 183 in WETH--wCELO belonged to groups that
+triggered its sandwich-pattern check (Section~\ref{sec:5.4.2}). These findings
+explain specific selection decisions, although the earlier WTEYE
+omissions remain unresolved.
+
+For the pools studied, we demonstrated that the address-balance
+criterion, which measures the aggregate net token changes attributed to
+addresses relative to total token movement, could be applied to AMM swap
+data by constructing token-flow graphs connecting liquidity pools with
+transaction initiators. We quantified the swap events and token amounts
+selected by the adaptation and traced some differences from the reduced
+replication to specific detection rules. These findings establish the
+feasibility of the adaptation within the examined samples, but they do
+not establish which method detects wash trading more accurately.
+Evaluating relative detection accuracy would require independent
+evidence about the status of the swaps.
+
+\section{Limitations of the comparison}\label{sec:6.2}
+
+Our comparison answers a question about observable decisions: which
+recorded swaps do two specified methods select when applied to the same
+pool? Three features of the study constrain how far we can extend the
+answer: the choice of pools, the use of an address as a proxy for a
+trader, and the evidence available to check a selection.
+
+\subsection{Pool selection and the role of the controls}\label{sec:6.2.1}
+
+We chose six Uniswap V2 pools for an initial study and two subsequent
+comparisons (Table~\ref{tab:3.1}). Matching the initial pair by observation
+interval and approximate swap count made it possible to trace decisions
+on samples of similar size. It did not make those pools representative
+of Uniswap V2. In particular, the difference between 86.08\% reference
+coverage in ECO--USDT and 62.37\% in WETH--wCELO describes two selected
+pools. We cannot use that difference to estimate how often the WTEYE
+adaptation would agree with the reduced replication elsewhere on the
+exchange.
+
+The replacement of PDOG--WETH illustrates how the data requirements
+affected our choice of pools. Some of its swap events could not be
+represented by the ordinary two-movement conversion in Section 3.3. We
+therefore used TOWER--REVV, which supplied 6,459 swaps compared with
+11,417 in WETH--wCELO. Expressing selections as proportions accounts for
+the different event counts in the denominator. It does not make the
+trading patterns in the two pools comparable or establish how the
+adaptation would handle the events that prompted the replacement.
+
+The interpretation of reference coverage in the control pools also
+depends on the size of the replication\textquotesingle s selection. In
+TOWER--REVV, the WTEYE adaptation selected both swaps selected by the
+reduced replication, yielding 100\% reference coverage based on only two
+replication-selected swaps. Those two swaps accounted for 9.09\% of
+WTEYE\textquotesingle s 22 selections. In MKR--USDT, the reduced
+replication selected no swaps, leaving reference coverage undefined
+(Sections~\ref{sec:5.2}--5.3).
+
+Neither control supplied independently verified examples of ordinary
+trading. Consequently, we cannot interpret WTEYE-only selections in a
+control as false positives or use them to estimate a false-positive
+rate.
+
+\subsection{Address attribution and the interpretation of disagreements}\label{sec:6.2.2}
+
+A recorded swap identifies a pool, token amounts and a transaction
+initiator \cite{ref16}. We know the direction of movement at the pool, but
+representing the other end of the movement requires an assumption. In
+the TOWER--REVV example in Table~\ref{tab:3.2}, the pool released 500 REVV. Our
+graph attributes that amount to the initiator. The pool event alone does
+not establish that the initiator ultimately received or controlled the
+tokens. The balance ratio in Section~\ref{sec:4.3.2} therefore measures changes
+attributed to addresses within a particular window. It cannot establish
+an individual trader's complete holdings.
+
+The pool also connects otherwise independent traders in the graph.
+Several addresses that each buy and sell can share an SCC through that
+pool even if they trade independently. For swaps represented by the
+ordinary two-movement conversion, the two token graphs have identical
+SCC membership because their edge directions are reversed. Their
+balance-test outcomes can nevertheless differ because the token amounts
+differ (Section~\ref{sec:4.3.1}). As the example in Section~\ref{sec:4.3.2} shows, a
+component can meet the aggregate threshold while one address has a
+substantial imbalance relative to its own movements. These properties
+limit the inference from a passing component to individual restoration
+or coordinated trading.
+
+The reduced replication faces a related limitation when connecting
+initiators through ETH transfers \cite[Sec. 7.2]{ref6}. We removed an
+intermediary from the relationship analysis when the service evidence
+identified it as public infrastructure. A retained intermediary could
+still be an unrecognised service. Two addresses linked through it could
+belong to independent users. The available labels therefore limit what a
+passing entity check can tell us about common control.
+
+The ETH evidence has a temporal limitation as well. The main
+relationship queries search the full paper block range, and the initial
+RFI--WETH direct-transfer query has no explicit temporal bound (Section~\ref{sec:4.2.2}). A later transfer can therefore contribute to a relationship used
+when examining an earlier swap. The results describe a retrospective
+implementation: we look back at historical swaps using the relationships
+available within these documented query scopes. They do not establish
+that the same selections would follow from relationships known only when
+the swaps occurred.
+
+The saved stage-level decisions allowed us to trace some disagreements
+to particular rules without determining whether wash trading occurred.
+For example, 183 WETH--wCELO swaps belonged to groups that triggered the
+replication\textquotesingle s sandwich-pattern check (Section~\ref{sec:5.4.2}).
+This explains the groups\textquotesingle{} exclusion but does not
+establish the number of distinct sandwich attacks or the intent behind
+individual swaps. For replication-selected swaps absent from the initial
+WTEYE search, the saved labels identify where the methods diverged, but
+not the specific cause (Table~\ref{tab:5.6}).
+
+These limitations also affect how we interpret the selected trading
+volume. In ECO--USDT, 63.34\% of the USDT exchanged was associated with
+swaps selected by the WTEYE adaptation (Table~\ref{tab:5.3}). Without
+independently verified wash-trading labels, this percentage cannot be
+interpreted as the proportion of USDT volume generated through wash
+trading.
+
+The computational comparison has a separate limitation. Section~\ref{sec:5.5}
+reports execution times for different stages and computing environments
+rather than comparable measurements of the complete workflows.
+Consequently, these measurements cannot establish which method is faster
+overall or more memory-efficient.
+
+\newpage
+
+\section{Further work}\label{sec:6.3}
+
+Our comparison of six Uniswap V2 pools identified several disagreements
+that could be traced to specific detection rules, while others remained
+unresolved. Further work should investigate the remaining disagreements,
+examine whether the observed patterns recur in additional pools, and
+evaluate the computational performance of both methods under comparable
+conditions.
+
+\subsection{Explaining swaps absent from the initial WTEYE search}\label{sec:6.3.1}
+
+Table~\ref{tab:5.6} identifies 331 ECO--USDT and 722 WETH--wCELO swaps that the
+reduced replication selected but the WTEYE adaptation had already
+omitted before its consecutive-swap filter. These counts establish that
+the final filter cannot explain those disagreements. The saved
+selections do not establish whether these omissions arose because the
+methods constructed different candidate groups or because
+WTEYE\textquotesingle s component-balance criterion rejected the
+relevant candidates. Distinguishing these possibilities requires
+examining the eligible windows and candidate components containing each
+swap.
+
+The initial RFI--WETH study provides a smaller case for investigating
+this question. The reduced replication retained swaps 32 and 33, while
+the WTEYE adaptation omitted both before the consecutive-swap filter was
+applied. We prepared a diagnostic script to inspect the eligible WTEYE
+windows containing those swaps. Its output would need to be verified
+before attributing either omission to a specific rule.
+
+For the larger pools, we would trace each unresolved swap through all
+eligible WTEYE windows containing that event and examine the
+corresponding token-flow graphs. We would first determine whether the
+swap belonged to a strongly connected component satisfying the candidate
+requirements. Where such a component existed, we would examine whether
+it passed the balance criterion in Section 4.3.2. Because the windows
+overlap, an unsuccessful result in one window would not establish why
+the swap was omitted from the final selection. This diagnostic remains
+proposed; the results in Section~\ref{sec:5} do not establish the individual
+causes of these omissions.
+
+\subsection{Testing generalisability and computational performance}\label{sec:6.3.2}
+
+To investigate whether our findings extend beyond the six studied pools,
+we could apply the same detection rules to additional Uniswap V2 pools
+with different trading characteristics. Such an extension would provide
+broader evidence about method agreement, although generalising to the
+exchange as a whole would also depend on how those pools were selected.
+Reporting the number of shared swaps alongside the number selected by
+the reduced replication would show whether the difference in coverage
+observed in ECO--USDT and WETH--wCELO recurs in those samples. Even with
+more pools, agreement between the two detectors would remain a measure
+of agreement. Assessing accuracy would require independent evidence
+about the status of individual swaps.
+
+We initially proposed comparing total execution time, peak memory
+consumption and computational performance as dataset size increased.
+However, Section~\ref{sec:5.5} reports only WTEYE candidate-search times and
+execution intervals for the reduced replication\textquotesingle s remote
+queries. These measurements cover different operations and cannot
+support an overall performance comparison.
+
+A more complete evaluation would measure both workflows using equivalent
+timing boundaries on the same datasets, distinguishing local computation
+from remote query execution. We would also record peak memory
+consumption and repeat the measurements on progressively larger subsets
+of the same input. These experiments would allow us to investigate how
+runtime and memory requirements change with data size, extending the
+evaluation beyond the stage-level measurements in Table 5.8.
+
+\section{Conclusion}\label{sec:6.4}
+
+We adapted our earlier EtherDelta graph-based method \cite{ref4}, informed
+by the WTEYE balance criterion \cite{ref7}, to Uniswap V2 by representing
+ordinary swaps as token movements between liquidity pools and
+transaction initiators. We applied the 10\% aggregate address-balance
+criterion to strongly connected components and preserved the original
+event identifiers to compare swap selections with our reduced
+replication of Gan et al.\textquotesingle s method \cite{ref6}. The balance
+criterion measures aggregate imbalance within the reconstructed graph;
+it does not establish individual position restoration or coordinated
+trading.
+
+The results demonstrate that comparing methods solely by their total
+selection counts can conceal substantial disagreement at the
+individual-swap level. In ECO--USDT, the methods\textquotesingle{}
+selection totals differed by only 69 swaps, although they disagreed on
+1,345 individual events. The WTEYE adaptation selected 86.08\% of the
+replication-selected swaps in ECO--USDT and 62.37\% in WETH--wCELO. Swap
+counts also provide a different measure from traded token volume. In
+ECO--USDT, the adaptation selected 49.24\% of swaps, accounting for
+63.34\% of the USDT exchanged during the observation period.
+
+Some disagreements could be traced to specific detection rules. The
+WTEYE consecutive-swap requirement excluded candidate groups that had
+passed its aggregate balance test. Conversely, some groups containing
+WTEYE-only swaps were excluded by the reduced
+replication\textquotesingle s multi-pool or sandwich-pattern checks.
+However, the saved decisions did not explain why certain
+replication-selected swaps were already absent before
+WTEYE\textquotesingle s final filter. Resolving these cases would
+require examining their eligible windows and candidate components.
+
+Our contribution is an event-level comparison of two detection methods
+across six selected Uniswap V2 pools. By preserving swap identifiers and
+examining saved filtering decisions, we linked aggregate selection
+counts to individual swaps and traced some disagreements to particular
+detection rules. We also quantified the token volumes associated with
+WTEYE-selected activity. These findings describe observable algorithmic
+selections rather than independently verified wash trading. Determining
+which swaps actually involved wash trading, and which method detects it
+more accurately, would require independent evidence about the
+transactions and their participants.
+
+
+\chapter{Appendix} % Use \chapter instead of \addchap to prevent double-listing
+%\thispagestyle{plain}
+
+The auxiliary resources, underlying datasets, and implementation source code for this investigation are publicly accessible via the following repositories:
+
+\begin{itemize}
+    \item \textbf{Source Code and Data:} The complete graph analysis implementation script repository is hosted on the \href{https://git.hs-mittweida.de/frafique/wash-trading-amm-thesis}{HSMW GitLab} and  \href{https://github.com/frafique-4200/wash-trading-amm-thesis}{here}
+\end{itemize}
+\end{document}
